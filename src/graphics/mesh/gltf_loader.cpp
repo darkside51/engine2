@@ -397,7 +397,6 @@ namespace engine::graphics::models {
 
             const bool decoded = decodeMeshoptBufferView(layout, view);
             assert(decoded && "EXT_meshopt_compression: failed to decode bufferView");
-            (void)decoded;
 
             if (view.meshopt->mode == MeshoptMode::eAttributes && view.stride == kInvalidValue) {
                 view.stride = static_cast<uint16_t>(view.meshopt->stride);
