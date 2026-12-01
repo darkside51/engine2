@@ -498,7 +498,13 @@ namespace engine::graphics::models {
 
                         const auto componentType = accessor.componentType;
 
-                        if (sourceStride == elementSize && elementSize == semanticDimension) {
+                        // two byte destination components are half floats: integer (quantized) sources
+                        // have to be converted, so they can't take the raw memcpy path
+                        const bool needsHalfConversion =
+                            componentType != AccessorComponentType::eFloat
+                            && semanticDimension / kOptimalComponentCount[semanticId] == 2u;
+
+                        if (!needsHalfConversion && sourceStride == elementSize && elementSize == semanticDimension) {
                             memcpy(&vbData[currentBufferOffset], srcBegin, targetDataSize);
                         } else {
                             const auto componentCount = accessor.componentsCount();
@@ -524,14 +530,14 @@ namespace engine::graphics::models {
                                     switch (targetComponentDimension) {
                                     case 2u:
                                     {
-                                        if (componentType == AccessorComponentType::eByte || componentType == AccessorComponentType::eUnsigned_Byte) {
-                                            dst16[targetIndex + j] = src8[j];
-                                        } else if (componentType == AccessorComponentType::eShort || componentType == AccessorComponentType::eUnsigned_Short) {
-                                            dst16[targetIndex + j] = src16[j];
-                                        } else if (componentType == AccessorComponentType::eUnsigned_int) {
-                                            dst16[targetIndex + j] = static_cast<uint16_t>(src32[j]);
-                                        }  else if (componentType == AccessorComponentType::eFloat) {
+                                        // KHR_mesh_quantization: dequantize (respecting accessor.normalized)
+                                        // and store as half float
+                                        if (componentType == AccessorComponentType::eFloat) {
                                             dst16[targetIndex + j] = float_to_uint16(srcf[j]);
+                                        } else {
+                                            const auto * srcComponent = srcElement + j * getTypeSize(componentType);
+                                            dst16[targetIndex + j] = float_to_uint16(
+                                                readAccessorComponent(srcComponent, componentType, accessor.normalized));
                                         }
                                     }
                                         break;
@@ -764,20 +770,22 @@ namespace engine::graphics::models {
 					const auto & buffer = layout.buffers[bufferView.buffer];
 					const void * data = &buffer.data[accessor.offset + bufferView.offset];
 
-					switch (accessor.type) {
-						case AccessorType::eVec3: {
-							const vec3 * buf = static_cast<const vec3*>(data);
-							for (size_t index = 0u; index < accessor.count; ++index) {
-                                anim.samplerOutputs[samplerOutputsOffset + index] = vec4f{buf[index].x, buf[index].y, buf[index].z, 0.0f};
+					// KHR_mesh_quantization allows normalized integer rotations and quantized
+					// translations/scales; byteStride may also differ from the element size
+					const auto components = accessor.componentsCount();
+					const size_t stride = bufferView.stride != kInvalidValue ? bufferView.stride : accessor.getElementSize();
+					const auto typeSize = getTypeSize(accessor.componentType);
+					const auto * bytes = static_cast<const std::byte *>(data);
+
+					if (components == 3u || components == 4u) {
+						for (size_t index = 0u; index < accessor.count; ++index) {
+							vec4f value{0.0f};
+							for (uint8_t c = 0u; c < components; ++c) {
+								value[c] = readAccessorComponent(bytes + index * stride + c * typeSize,
+									accessor.componentType, accessor.normalized);
 							}
-							break;
+							anim.samplerOutputs[samplerOutputsOffset + index] = value;
 						}
-						case AccessorType::eVec4: {
-                            memcpy(&anim.samplerOutputs[samplerOutputsOffset], data, accessor.count * sizeof(vec4f));
-							break;
-						}
-						default:
-							break;
 					}
 
                     sampler.outputs = {anim.samplerOutputs.begin() + samplerOutputsOffset, accessor.count};

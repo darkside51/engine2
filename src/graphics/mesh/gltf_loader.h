@@ -111,6 +111,18 @@ namespace graphics::models {
         Buffer& operator= (const Buffer&) = delete;
 	};
 
+    // EXT_meshopt_compression: describes the compressed data of a bufferView. The bufferView's own
+    // buffer/offset/length describe the decompressed data (accessors refer to it).
+    struct MeshoptCompression {
+		uint16_t buffer = kInvalidValue;
+		uint32_t offset = 0u;
+		uint32_t length = 0u; // compressed byteLength
+		uint32_t stride = 0u; // size of a decompressed element
+		uint32_t count = 0u;  // number of decompressed elements
+		MeshoptMode mode = MeshoptMode::eUndefined;
+		MeshoptFilter filter = MeshoptFilter::eNone;
+	};
+
     struct BufferView {
 		std::string name;
 		uint16_t buffer = kInvalidValue;
@@ -118,8 +130,7 @@ namespace graphics::models {
 		uint32_t offset = 0u;
 		uint32_t length = 0u;
 		BufferTarget target = BufferTarget::eAny_Data;
-		MeshoptMode mode = MeshoptMode::eUndefined;
-		MeshoptFilter filter = MeshoptFilter::eNone;
+		std::optional<MeshoptCompression> meshopt = std::nullopt;
 	};
 
     struct AccessorSparse {

@@ -7,6 +7,8 @@
 #include "utils/base64.h"
 #include "utils/json.h"
 
+#include "meshoptimizer.h"
+
 #include <algorithm>
 #include <cassert>
 #include <charconv>
@@ -239,7 +241,18 @@ namespace engine::graphics::models {
 
         std::string_view uri = json::getValue(object, "uri", std::string_view(""));
 
-		if (!uri.empty()) {
+        bool isMeshoptFallback = false;
+        if (auto * ext = json::findChild(object, "extensions")) {
+            if (auto * mExt = json::findChild(*ext, extensions::kMeshoptCompressionExtension)) {
+                isMeshoptFallback = json::getValue(*mExt, "fallback", false);
+            }
+        }
+
+        if (isMeshoptFallback && uri.empty()) {
+            // fallback buffer has no data, it is filled by the meshopt decoder
+            buffer.data.resize(buffer.byteLength);
+            std::memset(buffer.data.data(), 0, buffer.byteLength);
+		} else if (!uri.empty()) {
 			constexpr std::string_view octetStreamHeader = "data:application/octet-stream;base64,";
 			constexpr std::string_view bufferHeader = "data:application/gltf-buffer;base64,";
 
@@ -261,43 +274,136 @@ namespace engine::graphics::models {
 	}
 
     void parseBufferView(BufferView & bufferView, const json::Json & object) {
-
         bufferView.name = json::getValue(object, "name", std::string_view(""));
+        bufferView.buffer = json::getValue(object, "buffer", kInvalidValue);
+        bufferView.length = json::getValue(object, "byteLength", 0u);
+        bufferView.stride = json::getValue(object, "byteStride", kInvalidValue);
+        bufferView.offset = json::getValue(object, "byteOffset", 0u);
+
+        const auto target = json::getValue<uint16_t>(object, "target", 0u);
+        switch (target) {
+        case 34962: bufferView.target = BufferTarget::eArray_Buffer;
+        case 34963: bufferView.target = BufferTarget::eElement_Array_Buffer;
+        default: bufferView.target = BufferTarget::eAny_Data;
+        }
 
         if (auto * ext = json::findChild(object, "extensions")) {
             if (auto * mExt = json::findChild(*ext, extensions::kMeshoptCompressionExtension)) {
-                bufferView.buffer = json::getValue(*mExt, "buffer", kInvalidValue);
-                bufferView.length = json::getValue(*mExt, "byteLength", 0u);
-                bufferView.stride = json::getValue(*mExt, "byteStride", kInvalidValue);
-                bufferView.offset = json::getValue(*mExt, "byteOffset", 0u);
-
-                const auto target = json::getValue<uint16_t>(*mExt, "target", 0u);
-                switch (target) {
-                case 34962: bufferView.target = BufferTarget::eArray_Buffer; break;
-                case 34963: bufferView.target = BufferTarget::eElement_Array_Buffer; break;
-                default: break;
-                }
+                MeshoptCompression & meshopt = bufferView.meshopt.emplace();
+                meshopt.buffer = json::getValue(*mExt, "buffer", kInvalidValue);
+                meshopt.offset = json::getValue(*mExt, "byteOffset", 0u);
+                meshopt.length = json::getValue(*mExt, "byteLength", 0u);
+                meshopt.stride = json::getValue(*mExt, "byteStride", 0u);
+                meshopt.count = json::getValue(*mExt, "count", 0u);
 
                 const auto modeName = json::getValue(*mExt, "mode", std::string_view(""));
-                bufferView.mode = getByName(meshoptModes, modeName, MeshoptMode::eUndefined);
+                meshopt.mode = getByName(meshoptModes, modeName, MeshoptMode::eUndefined);
 
                 const auto filterName = json::getValue(*mExt, "filter", std::string_view("NONE"));
-                bufferView.filter = getByName(meshoptFilters, filterName, MeshoptFilter::eNone);
-            }
-        } else {
-            bufferView.buffer = json::getValue(object, "buffer", kInvalidValue);
-            bufferView.length = json::getValue(object, "byteLength", 0u);
-            bufferView.stride = json::getValue(object, "byteStride", kInvalidValue);
-            bufferView.offset = json::getValue(object, "byteOffset", 0u);
-
-            const auto target = json::getValue<uint16_t>(object, "target", 0u);
-            switch (target) {
-            case 34962: bufferView.target = BufferTarget::eArray_Buffer; break;
-            case 34963: bufferView.target = BufferTarget::eElement_Array_Buffer; break;
-            default: break;
+                meshopt.filter = getByName(meshoptFilters, filterName, MeshoptFilter::eNone);
             }
         }
 	}
+
+    // Decodes a meshopt compressed bufferView into the range of its own buffer described by
+    // bufferView.buffer/offset/length. Returns false (and leaves the range untouched) on bad data.
+    bool decodeMeshoptBufferView(Layout & layout, const BufferView & view) {
+        const MeshoptCompression & ext = *view.meshopt;
+
+        if (ext.buffer >= layout.buffers.size() || view.buffer >= layout.buffers.size()) {
+            return false;
+        }
+
+        const auto & srcData = layout.buffers[ext.buffer].data;
+        auto & dstData = layout.buffers[view.buffer].data;
+
+        const uint64_t srcEnd = uint64_t{ext.offset} + ext.length;
+        const uint64_t dstEnd = uint64_t{view.offset} + view.length;
+        if (srcEnd > srcData.size() || dstEnd > dstData.size()) {
+            return false;
+        }
+        if (ext.buffer == view.buffer && ext.offset < dstEnd && view.offset < srcEnd) {
+            return false; // compressed and decompressed ranges overlap
+        }
+        if (ext.count == 0u || ext.stride == 0u || uint64_t{ext.count} * ext.stride > uint64_t{view.length}) {
+            return false;
+        }
+
+        const auto * src = reinterpret_cast<const unsigned char *>(srcData.data() + ext.offset);
+        void * dst = dstData.data() + view.offset;
+        const size_t count = ext.count;
+        const size_t stride = ext.stride;
+
+        int result = 0;
+        switch (ext.mode) {
+        case MeshoptMode::eAttributes:
+            if (stride % 4u != 0u || stride > 256u) {
+                return false;
+            }
+            result = meshopt_decodeVertexBuffer(dst, count, stride, src, ext.length);
+            break;
+        case MeshoptMode::eTriangles:
+            if ((stride != 2u && stride != 4u) || count % 3u != 0u) {
+                return false;
+            }
+            result = meshopt_decodeIndexBuffer(dst, count, stride, src, ext.length);
+            break;
+        case MeshoptMode::eIndices:
+            if (stride != 2u && stride != 4u) {
+                return false;
+            }
+            result = meshopt_decodeIndexSequence(dst, count, stride, src, ext.length);
+            break;
+        default:
+            return false;
+        }
+
+        if (result != 0) {
+            return false;
+        }
+
+        if (ext.filter != MeshoptFilter::eNone) {
+            if (ext.mode != MeshoptMode::eAttributes) {
+                return false;
+            }
+            switch (ext.filter) {
+            case MeshoptFilter::eOctahedral:
+                if (stride != 4u && stride != 8u) {
+                    return false;
+                }
+                meshopt_decodeFilterOct(dst, count, stride);
+                break;
+            case MeshoptFilter::eQuaternion:
+                if (stride != 8u) {
+                    return false;
+                }
+                meshopt_decodeFilterQuat(dst, count, stride);
+                break;
+            case MeshoptFilter::eExponential:
+                meshopt_decodeFilterExp(dst, count, stride); // stride is already a multiple of 4
+                break;
+            default: break;
+            }
+        }
+
+        return true;
+    }
+
+    void expandMeshoptCompression(Layout & layout) {
+        for (auto & view : layout.bufferViews) {
+            if (!view.meshopt) {
+                continue;
+            }
+
+            const bool decoded = decodeMeshoptBufferView(layout, view);
+            assert(decoded && "EXT_meshopt_compression: failed to decode bufferView");
+            (void)decoded;
+
+            if (view.meshopt->mode == MeshoptMode::eAttributes && view.stride == kInvalidValue) {
+                view.stride = static_cast<uint16_t>(view.meshopt->stride);
+            }
+        }
+    }
 
     void parseAccessor(Accessor & accessor, const json::Json & object) {
         accessor.name = json::getValue(object, "name", std::string_view(""));
@@ -529,6 +635,8 @@ namespace engine::graphics::models {
         parseArray(layout.textures, parseTexture, "textures", js);
         parseArray(layout.images, parseImage, "images", js, path);
         parseArray(layout.materials, parseMaterial, "materials", js);
+
+        expandMeshoptCompression(layout);
 
         return layout;
     }
