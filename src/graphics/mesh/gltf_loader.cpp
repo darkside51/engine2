@@ -263,6 +263,12 @@ namespace engine::graphics::models {
     void parseBufferView(BufferView & bufferView, const json::Json & object) {
 
         bufferView.name = json::getValue(object, "name", std::string_view(""));
+        const auto target = json::getValue<uint16_t>(object, "target", 0u);
+        switch (target) {
+        case 34962: bufferView.target = BufferTarget::eArray_Buffer; break;
+        case 34963: bufferView.target = BufferTarget::eElement_Array_Buffer; break;
+        default: break;
+        }
 
         if (auto * ext = json::findChild(object, "extensions")) {
             if (auto * mExt = json::findChild(*ext, extensions::kMeshoptCompressionExtension)) {
@@ -271,13 +277,6 @@ namespace engine::graphics::models {
                 bufferView.stride = json::getValue(*mExt, "byteStride", kInvalidValue);
                 bufferView.offset = json::getValue(*mExt, "byteOffset", 0u);
                 bufferView.count = json::getValue(*mExt, "count", 0u);
-
-                const auto target = json::getValue<uint16_t>(*mExt, "target", 0u);
-                switch (target) {
-                case 34962: bufferView.target = BufferTarget::eArray_Buffer; break;
-                case 34963: bufferView.target = BufferTarget::eElement_Array_Buffer; break;
-                default: break;
-                }
 
                 const auto modeName = json::getValue(*mExt, "mode", std::string_view(""));
                 bufferView.mode = getByName(meshoptModes, modeName, MeshoptMode::eUndefined);
@@ -290,13 +289,6 @@ namespace engine::graphics::models {
             bufferView.length = json::getValue(object, "byteLength", 0u);
             bufferView.stride = json::getValue(object, "byteStride", kInvalidValue);
             bufferView.offset = json::getValue(object, "byteOffset", 0u);
-
-            const auto target = json::getValue<uint16_t>(object, "target", 0u);
-            switch (target) {
-            case 34962: bufferView.target = BufferTarget::eArray_Buffer; break;
-            case 34963: bufferView.target = BufferTarget::eElement_Array_Buffer; break;
-            default: break;
-            }
         }
 	}
 
