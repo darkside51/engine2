@@ -14,9 +14,9 @@
 namespace engine::ecs {
 
 class Column {
-    using Row = uint32_t;
-    
 public:
+    using Row = uint32_t;
+
     Column() = delete;
 
     explicit Column(const ComponentMeta & meta) noexcept : _meta(&meta) {}
@@ -130,7 +130,7 @@ public:
 
     // move srcRow into the raw slot at dstRow in another (or the same) column.
     // the source remains in a "moved-from" state — it will eventually be cleaned up by popBack/removeRow.
-    void move_to(Column& dst, Row srcRow, Row dstRow) noexcept {
+    void move_to(Column & dst, Row srcRow, Row dstRow) noexcept {
         assert(_meta != nullptr && dst._meta != nullptr);
         assert(_meta->type == dst._meta->type);
         _meta->move_construct(dst.at(dstRow), at(srcRow));

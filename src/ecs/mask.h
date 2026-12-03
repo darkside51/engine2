@@ -14,19 +14,30 @@ struct Mask {
     using type = stl::array<uint64_t, kWords>;
     type bits{};
 
-    // bits[id >> 6] - array index, (id & 63u) - bit index
+    // bits[id >> 6u] - array index, (id & 63u) - bit index
     void set(TypeId id) noexcept { 
         assert(id < kMaxComponents);
-        bits[id >> 6] |=  (1ull << (id & 63u));
+        bits[id >> 6u] |=  (1ull << (id & 63u));
     }
+
     void reset(TypeId id) noexcept {
         assert(id < kMaxComponents);
-        bits[id >> 6] &= ~(1ull << (id & 63u)); 
+        bits[id >> 6u] &= ~(1ull << (id & 63u)); 
     }
+
     bool check(TypeId id) const noexcept {
         assert(id < kMaxComponents);
-        return (bits[id >> 6] & (1ull << (id & 63u))) != 0u; 
+        return (bits[id >> 6u] & (1ull << (id & 63u))) != 0u; 
     }
+
+    template <typename T>
+    auto set() noexcept { return set(typeId<T>()); }
+
+    template <typename T>
+    auto reset() noexcept { return reset(typeId<T>()); }
+
+    template <typename T>
+    auto check() const noexcept { return check(typeId<T>()); }
 
     // A contain all B bits
     bool contains(const Mask & other) const noexcept {
@@ -46,8 +57,27 @@ struct Mask {
         }
         return true;
      }
-    bool operator== (const Mask &) const = default;
+
+    bool operator== (const Mask &) const noexcept = default;
 };
+
+////////////// some helpers
+
+template <typename... Args>
+inline typename std::enable_if<sizeof...(Args) == 0>::type fillMask(Mask &) { }
+
+template <typename T, typename... Args>
+inline void fillMask(Mask & mask) {
+    mask.set<T>();
+    fillMask<Args...>(mask);
+}
+
+template<typename... Args>
+inline Mask createMask() { // const suto mask = createMask<T0, T1, T3, T4>();
+    Mask mask;
+    fillMask<Args...>(mask);
+    return mask;
+}
 
 }
 

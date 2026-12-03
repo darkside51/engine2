@@ -16,7 +16,7 @@ namespace allocators {
     template<size_t bytes, typename...Types>
     class Value final {
         template<size_t sizeInBytes, typename... Ts>
-        struct max_size : std::integral_constant<std::size_t, std::max({sizeInBytes, sizeof(Ts)...})> {};
+        struct max_size : std::integral_constant<size_t, std::max({sizeInBytes, sizeof(Ts)...})> {};
         
         //template<typename... Ts>
         //struct types_size : std::integral_constant<std::size_t, sizeof...(Ts)> {};
@@ -28,8 +28,8 @@ namespace allocators {
         Value() = default;
         Value(Value &&) = delete;
         Value(const Value &obj) = delete;
-        Value &operator=(Value &&obj) = delete;
-        Value &operator=(const Value &obj) = delete;
+        Value & operator=(Value &&obj) = delete;
+        Value & operator=(const Value &obj) = delete;
 
         template<typename U>
         [[maybe_unused]] explicit Value(U &&obj) noexcept {

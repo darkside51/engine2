@@ -66,6 +66,8 @@
 
 #include "graphics/ui/utils/texture_viewer.h"
 
+#include "ecs/mask.h"
+
 #include <imgui.h>
 
 #include <deque>
@@ -1926,6 +1928,10 @@ namespace example {
     }
 
     void Example::createDefaultResources() {
+
+        const auto mask = engine::ecs::createMask<int, double, char>();
+        const auto mask2 = engine::ecs::createMask<double, char>();
+
         using namespace engine::rhi;
         using namespace engine::graphics;
 
