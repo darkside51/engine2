@@ -31,6 +31,18 @@ inline constexpr struct {
     }
 } stable_sort;
 
+inline constexpr struct {
+    template <typename ForwardIterator>
+    bool operator()(ForwardIterator first, ForwardIterator last) const {
+        return eastl::is_sorted(first, last);
+    }
+
+    template <typename ForwardIterator, typename StrictWeakOrdering>
+    bool operator()(ForwardIterator first, ForwardIterator last, StrictWeakOrdering compare) const {
+        return eastl::is_sorted(first, last, compare);
+    }
+} is_sorted;
+
 template <typename Container>
 using back_insert_iterator = eastl::back_insert_iterator<Container>;
 

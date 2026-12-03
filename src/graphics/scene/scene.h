@@ -42,6 +42,7 @@ constexpr uint32_t kFillNodesReserveSize = 1024u;
 constexpr uint32_t kUnknownTransformIndex = 0xff'ff'ff'ffu;
     
 class AnimationManager;
+class SkeletalAnimation;
 
 struct ObjectsCollection {
     virtual ~ObjectsCollection() = default;
@@ -137,6 +138,7 @@ public:
 
     // quality levels
     void insertQualityLevels(stl::vector<float> && levels) {
+        _maxQualityFactors = std::max(_maxQualityFactors, static_cast<uint32_t>(levels.size()));
         _qualityLevels.emplace_back(std::move(levels));
     }
 
@@ -325,7 +327,14 @@ private:
 
     } _animations;
 
+    // id -> animation, resolved once per frame to avoid lookups in the hot loop
+    stl::vector<const SkeletalAnimation *> _skeletalAnimationsById;
+
     void completeAnimations() noexcept;
+    static constexpr uint32_t kMaxQualityFactors = 16u;
+    uint32_t _animFramesPerUpdate[kMaxQualityFactors];
+    uint32_t _maxQualityFactors = 0u;
+
     stl::vector<stl::vector<float>> _qualityLevels;
     
     // render

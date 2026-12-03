@@ -48,6 +48,17 @@ public:
     }
 
     template <typename T>
+    uint16_t getAnimationsCount() const noexcept {
+        if constexpr (ctti::typeIndex<Animation, T>() == ctti::typeIndex<Animation, SkeletalAnimation>()) {
+            return static_cast<uint16_t>(_skeletalAnimations.size());
+        } else if constexpr (ctti::typeIndex<Animation, T>() == ctti::typeIndex<Animation, FramesSequence>()) {
+            return static_cast<uint16_t>(_sequences.size());
+        } else {
+            return 0u;
+        }
+    }
+
+    template <typename T>
     uint16_t registerAnimation(std::string_view name, T && anim) {
         if (getAnimationIndex(name) != kUnknownAnimation) {
             // animation with name "name" already exists

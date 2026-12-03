@@ -69,14 +69,16 @@ namespace engine::scene {
 
     constexpr uint16_t kUndefinedAnimId = 0xff'ffu;
     constexpr float kAnimUpdateFrequency = 1.0f / 120.0f;
+    constexpr bool kCheckAnimationSort = false;
+
+    // counted in animated objects (not records) to avoid spawning tasks on small batches
+    constexpr uint32_t kSkeletalObjectsCountToEnableMultithreading = 64u;
+    constexpr uint8_t kAnimationCalculationThreadsCount = 2u;
 
     using SsboTransform = mat3x4f; // to use 48bytes transposed matrices
     constexpr uint32_t kSsboTransformSize = sizeof(SsboTransform);
     constexpr uint32_t kDefaultSkeletoneBonesCount = 128u;
     constexpr uint32_t kSsboSkeletalTransformSize = sizeof(SsboTransform) * kDefaultSkeletoneBonesCount;
-
-    constexpr uint8_t kSkeletalAnimationCountToEnableMultyThreading = 32u;
-    constexpr uint8_t kAnimationCalculationThreadsCount = 2u;
 
     // compute skinning
     constexpr bool kComputeSkinningAvailable = true;
@@ -140,6 +142,7 @@ namespace engine::scene {
         const AnimationManager & animationManager
     ) : 
         _rootNode(createNode()),
+        _maxQualityFactors(kDefaultQualityLevels.size()),
         _graphicsService(graphicsService),
         _drawHelper(drawHelper),
         _animationManager(animationManager) {
@@ -468,10 +471,73 @@ namespace engine::scene {
         }
     }
 
+    namespace {
+        // shared body for both single-threaded and pooled skeletal animation updates.
+        // records of one object always go in a row (current, then target), so the
+        // expensive sort is not required and 'enlarge2' is called once per skeleton.
+        void updateSkeletalAnimationsRange(
+            SkeletalAnimator & animator,
+            stl::span<const animation::AnimatedObject> animations,
+            float nowTime,
+            const SkeletalAnimation * const * animsById,
+            uint32_t animsCount) noexcept
+        {
+            uint16_t animId = kUndefinedAnimId;
+            const SkeletalAnimation * currentAnim = nullptr;
+            AttachmentObject * currentObject = nullptr;
+            bool enlarged = false;
+
+            for (const auto & [animInfo, object, mix] : animations) {
+                const bool firstForObject = (currentObject != object);
+                if (firstForObject) {
+                    currentObject = object;
+                    enlarged = false;
+                }
+
+                if (animInfo.animationId != animId) {
+                    animId = animInfo.animationId;
+                    currentAnim = (animId < animsCount) ? animsById[animId] : nullptr;
+                }
+
+                if (currentAnim) {
+                    auto * skeleton = static_cast<Skeleton *>(object);
+
+                    if (!enlarged) {
+                        animator.enlarge2(skeleton->nodesCount());
+                        enlarged = true;
+                    }
+
+                    animator.update2(nowTime * animInfo.speed - animInfo.startTime, *currentAnim);
+
+                    if (firstForObject) {
+                        animator.apply2(*skeleton);
+                    } else {
+                        animator.apply2(*skeleton, mix);
+                    }
+                }
+            }
+        }
+    }
+
     void Scene::animate(std::chrono::time_point<std::chrono::steady_clock> now, float delta, stl::span<AttachmentObject*> objects) {
         //return;
         if (objects.empty()) {
             return;
+        }
+
+        // resolve animation pointers once per frame instead of doing lookups per record
+        const auto skeletalAnimationsTotal = static_cast<uint32_t>(_animationManager.getAnimationsCount<SkeletalAnimation>());
+        _skeletalAnimationsById.resize(skeletalAnimationsTotal);
+        for (uint32_t i = 0u; i < skeletalAnimationsTotal; ++i) {
+            _skeletalAnimationsById[i] = _animationManager.getAnimation<SkeletalAnimation>(static_cast<uint16_t>(i));
+        }
+
+        const float invDelta = (delta > 0.0f) ? (1.0f / delta) : 0.0f;
+        const uint32_t qualityLevels = std::min<uint32_t>(_maxQualityFactors, kMaxQualityFactors);
+
+        for (uint32_t q = 0; q < qualityLevels; ++q) {
+            const auto f = static_cast<uint32_t>(kAnimUpdateFrequency * (1.0f + static_cast<float>(q)) * invDelta + 0.5f);
+            _animFramesPerUpdate[q] = std::max(f, 1u);
         }
 
         // static thread_local stl::vector<animation::AnimatedObject> sequences; // todo: remove static
@@ -479,21 +545,21 @@ namespace engine::scene {
         const auto skeletalAnimationsCountOnStart = _animations.skeletalAnimations.size();
         const auto sequenceAnimationsCountOnStart = _animations.sequences.size();
         const float mixDelta = delta * std::abs(_animationSpeed) / kAnimBlendTime;
-        _animationClock += delta * _animationSpeed;
-
+        uint32_t skeletalObjectsCount = 0u;
+        
         for (auto * object : objects) {
             auto * animInfo = object->animInfo;
             if (animInfo) {
-                const uint32_t executionFramesCharacter = std::max(
-                    static_cast<uint32_t>(std::roundf(kAnimUpdateFrequency * (1u + object->animationQualityFactor) / delta)), 
-                    1u);
+                const uint32_t q = std::min<uint32_t>(object->animationQualityFactor, qualityLevels - 1u);
+                const uint32_t executionFramesCharacter = _animFramesPerUpdate[q];
                 const bool isTargetFrame = ((object->id + _frameNumber) % executionFramesCharacter) == 0u;
 
                 if (isTargetFrame) {
                     switch (animInfo->current.animationType) {
-                    case ctti::typeIndex<Animation, SkeletalAnimation>() : 
+                    case ctti::typeIndex<Animation, SkeletalAnimation>() :
                     {
                         _animations.skeletalAnimations.emplace_back(animInfo->current, object);
+                        ++skeletalObjectsCount;
                         if (animInfo->target.animationType != kUndefinedAnim) {
                             _animations.skeletalAnimations.emplace_back(animInfo->target, object, animInfo->mix);
 
@@ -524,21 +590,31 @@ namespace engine::scene {
 
         if (!_animations.skeletalAnimations.empty()) { // skeletal animations
             auto begin = _animations.skeletalAnimations.begin() + skeletalAnimationsCountOnStart;
-            // stl::sort(begin, _animations.skeletalAnimations.end(), [](const auto & animObject0, const auto & animObject1) {
-            //             if (animObject0.object != animObject1.object) {
-            //                 return std::less<AttachmentObject*>{}(animObject0.object, animObject1.object);
-            //             }
-            //             return animObject0.animInfo->animationId < animObject1.animInfo->animationId;
-            //         });
+            auto end = _animations.skeletalAnimations.end();
 
-            // need sort?
-            stl::stable_sort(begin, _animations.skeletalAnimations.end(), [](const auto & animObject0, const auto & animObject1) {
-                        return std::less<AttachmentObject*>{}(animObject0.object, animObject1.object);
-                    });
+            if constexpr (kCheckAnimationSort) {
+                const auto cmp = [](const auto & a, const auto & b) noexcept { 
+                    return std::less<AttachmentObject*>{}(a.object, b.object); 
+                };
 
+                if (!stl::is_sorted(begin, end, cmp)) {
+
+                // stl::sort(begin, _animations.skeletalAnimations.end(), [](const auto & animObject0, const auto & animObject1) {
+                //             if (animObject0.object != animObject1.object) {
+                //                 return std::less<AttachmentObject*>{}(animObject0.object, animObject1.object);
+                //             }
+                //             return animObject0.animInfo->animationId < animObject1.animInfo->animationId;
+                //         });
+
+                    stl::stable_sort(begin, end, cmp);
+                }
+            }
+
+            const auto animsById = _skeletalAnimationsById.data();
+            const auto animsCount = static_cast<uint32_t>(_skeletalAnimationsById.size());
             auto animationsCount = static_cast<uint32_t>(_animations.skeletalAnimations.size() - skeletalAnimationsCountOnStart);
 
-            if (animationsCount > kSkeletalAnimationCountToEnableMultyThreading) {
+            if (skeletalObjectsCount > kSkeletalObjectsCountToEnableMultithreading) {
                 const auto numWorkers = static_cast<uint32_t>(gThreadPool.numWorkers());
                 const auto taskPerThread = std::max(animationsCount / numWorkers, 1u);
                 
@@ -558,34 +634,13 @@ namespace engine::scene {
                     auto * taskW8 = _calculationWaiterPtrs.emplace_back(&_calculationWaiters[w8Id]);
 
                     gThreadPool.execute([
-                        animator = &gSkeletalAnimatorsMT[i], 
-                        &animationManager = _animationManager, 
-                        nowTime = _animationClock, animations, taskW8]() {
-                        auto animId = kUndefinedAnimId;
-                        const SkeletalAnimation * currentAnim = nullptr;
-                        AttachmentObject * currentObject = nullptr;
-
-                        for (const auto & [animInfo, object, mix] : animations) {
-                            if (animInfo.animationId != animId) {
-                                animId = animInfo.animationId;
-                                currentAnim = animationManager.getAnimation<SkeletalAnimation>(animId);
-                            }
-
-                            if (currentAnim) {
-                                auto * skeleton = static_cast<Skeleton*>(object);
-                                animator->enlarge2(skeleton->nodesCount());
-                                animator->update2(nowTime * animInfo.speed - animInfo.startTime, *currentAnim);
-
-                                if (currentObject == object) {
-                                    animator->apply2(*skeleton, mix);
-                                } else {
-                                    animator->apply2(*skeleton);
-                                }
-                            }
-
-                            currentObject = object;
-                        }
-
+                        animator = &gSkeletalAnimatorsMT[i],
+                        animations,
+                        taskW8,
+                        nowTime = _animationClock,
+                        animsById,
+                        animsCount]() {
+                        updateSkeletalAnimationsRange(*animator, animations, nowTime, animsById, animsCount);
                         taskW8->request_complete();
                     });
 
@@ -593,30 +648,12 @@ namespace engine::scene {
                     ++i;
                 }
             } else {
-                auto animId = kUndefinedAnimId;
-                AttachmentObject * currentObject = nullptr;
-                const SkeletalAnimation * currentAnim = nullptr;
-
-                for (const auto & [animInfo, object, mix] : _animations.skeletalAnimations) {
-                    if (animInfo.animationId != animId) {
-                        animId = animInfo.animationId;
-                        currentAnim = _animationManager.getAnimation<SkeletalAnimation>(animId);
-                    }
-
-                    if (currentAnim) {
-                        auto * skeleton = static_cast<Skeleton*>(object);
-                        gSkeletalAnimator.enlarge2(skeleton->nodesCount());
-                        gSkeletalAnimator.update2(_animationClock * animInfo.speed - animInfo.startTime, *currentAnim);
-
-                        if (currentObject == object) {
-                            gSkeletalAnimator.apply2(*skeleton, mix);
-                        } else {
-                            gSkeletalAnimator.apply2(*skeleton);
-                        }
-                    }
-
-                    currentObject = object;
-                }
+                updateSkeletalAnimationsRange(
+                    gSkeletalAnimator,
+                    stl::span{begin, _animations.skeletalAnimations.end()},
+                    _animationClock,
+                    animsById,
+                    animsCount);
             }
         }
 
@@ -2374,6 +2411,8 @@ void Scene::drawMeshes2Shadow(rhi::runtime::CommandList & commandList, uint8_t f
 
         _shadersTime = fract(_shadersTime + delta * _animationSpeed * kShaderTimeMultiplier);
         ++_frameNumber;
+
+        _animationClock += delta * _animationSpeed;
     }
 
     void Scene::endFrame(rhi::runtime::CommandList & commandList, rhi::runtime::CommandList & transferCommandList, uint8_t frame) {

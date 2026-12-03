@@ -9,7 +9,7 @@
 
 namespace engine::ecs {
 
-struct ComponentMask {
+struct Mask {
     static constexpr size_t kWords = (kMaxComponents + 63u) / 64u;
     using type = stl::array<uint64_t, kWords>;
     type bits{};
@@ -29,7 +29,7 @@ struct ComponentMask {
     }
 
     // A contain all B bits
-    bool contains(const ComponentMask & other) const noexcept {
+    bool contains(const Mask & other) const noexcept {
         for (uint16_t i = 0u; i < bits.size(); ++i) {
             if ((bits[i] & other.bits[i]) != other.bits[i]) {
                 return false;
@@ -46,7 +46,7 @@ struct ComponentMask {
         }
         return true;
      }
-    bool operator== (const ComponentMask &) const = default;
+    bool operator== (const Mask &) const = default;
 };
 
 }
@@ -54,8 +54,8 @@ struct ComponentMask {
 namespace engine::hash {
 
 template<>
-struct Hasher<ecs::ComponentMask> {
-    size_t operator()(const ecs::ComponentMask & m) const noexcept {
+struct Hasher<ecs::Mask> {
+    size_t operator()(const ecs::Mask & m) const noexcept {
         size_t r = 0u;
         for (uint64_t b : m.bits) { 
             hash_combine(r, b);
@@ -65,6 +65,6 @@ struct Hasher<ecs::ComponentMask> {
     }
 };
 
-using ComponentMask_hash = Hasher<ecs::ComponentMask>;
+using Mask_hash = Hasher<ecs::Mask>;
 
 }
