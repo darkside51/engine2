@@ -659,9 +659,15 @@ namespace engine::scene {
 
         if (!_animations.sequences.empty()) { // sequences
             auto begin = _animations.sequences.begin() + sequenceAnimationsCountOnStart;
-            stl::sort(begin, _animations.sequences.end(), [](const auto & seq0, const auto & seq1) {
-                        return seq0.animInfo.animationId < seq1.animInfo.animationId;
-                    });
+            auto end = _animations.sequences.end();
+
+            const auto cmp = [](const auto & a, const auto & b) noexcept { 
+                return a.animInfo.animationId < b.animInfo.animationId; 
+            };
+
+            if (!stl::is_sorted(begin, end, cmp)) {
+                stl::sort(begin, _animations.sequences.end(), cmp);
+            }
 
             auto animId = kUndefinedAnimId;
             const FramesSequence * currentAnim = nullptr;
