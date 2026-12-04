@@ -21,4 +21,9 @@ namespace engine {
 	constexpr inline std::decay_t<T> align_value_no_pow2(const T value, const U align) noexcept {
 		return ((value + align - 1) / align) * align;
 	}
+
+	template<typename T>
+    constexpr inline size_t stride() noexcept {
+        return (sizeof(T) / alignof(T)) * alignof(T);
+    }
 }

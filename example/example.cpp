@@ -1929,6 +1929,19 @@ namespace example {
 
     void Example::createDefaultResources() {
 
+        engine::ecs::TypeRegistry::register_types<int, double, char>();
+
+        printf(
+            "types meta test:\n%d, %d, %d\n%d, %d, %d\n", 
+            engine::ecs::TypeRegistry::info(0u).size, 
+            engine::ecs::TypeRegistry::info(1u).size, 
+            engine::ecs::TypeRegistry::info(2u).size,
+            engine::ecs::TypeRegistry::info<char>().size, 
+            engine::ecs::TypeRegistry::info<double>().size, 
+            engine::ecs::TypeRegistry::info<int>().size
+        );
+        
+
         const auto mask = engine::ecs::createMask<int, double, char>();
         const auto mask2 = engine::ecs::createMask<double, char>();
 

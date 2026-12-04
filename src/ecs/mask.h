@@ -64,16 +64,16 @@ struct Mask {
 ////////////// some helpers
 
 template <typename... Args>
-inline typename std::enable_if<sizeof...(Args) == 0>::type fillMask(Mask &) { }
+inline typename std::enable_if<sizeof...(Args) == 0>::type fillMask(Mask &) noexcept { }
 
 template <typename T, typename... Args>
-inline void fillMask(Mask & mask) {
+inline void fillMask(Mask & mask) noexcept {
     mask.set<T>();
     fillMask<Args...>(mask);
 }
 
 template<typename... Args>
-inline Mask createMask() { // const suto mask = createMask<T0, T1, T3, T4>();
+inline Mask createMask() noexcept { // const suto mask = createMask<T0, T1, T3, T4>();
     Mask mask;
     fillMask<Args...>(mask);
     return mask;

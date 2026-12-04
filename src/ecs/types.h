@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common/type_id.h"
+#include "stl/array.h"
 
 #include <cassert>
 #include <cstdint>
@@ -23,10 +24,10 @@ using TypeId = uint32_t;
 struct ComponentType;
 
 template <typename T>
-inline TypeId typeId() noexcept {
+inline constexpr TypeId typeId() noexcept {
     static const TypeId id = []() noexcept {
-        const TypeId v = static_cast<TypeId>(
-            rtti::UniqueTypeId<ComponentType, TypeId>::template typeId<std::remove_cvref_t<T>>());
+        constexpr TypeId v = static_cast<TypeId>(
+            ctti::UniqueTypeId<ComponentType, TypeId>::template typeId<std::remove_cvref_t<T>>());
         if (v >= kMaxComponents) {
             assert(false && "too many component types");
             std::abort();
@@ -35,6 +36,38 @@ inline TypeId typeId() noexcept {
     }();
     return id;
 }
+
+struct TypeMetaInfo {
+    uint16_t size;
+    uint16_t align;
+};
+
+class TypeRegistry {
+    template<typename T>
+    constexpr static void buildInfo() noexcept {
+        constexpr auto id = typeId<T>();
+        _info[id] = {sizeof(T), alignof(T)};
+    }
+
+public:
+    template<typename... Args>
+    static void register_types() noexcept {
+        (buildInfo<Args>(), ...);
+    }
+
+    static const TypeMetaInfo & info(TypeId id) noexcept {
+        assert(id < kMaxComponents && "too many component types");
+        return _info[id];
+    }
+
+    template<typename T>
+    static const TypeMetaInfo & info() noexcept {
+        return info(typeId<T>());
+    }
+
+private:
+    inline static stl::array<TypeMetaInfo, kMaxComponents> _info = {};
+};
 
 struct Entity {
     uint32_t index = 0xff'ff'ff'ffu;
