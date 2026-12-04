@@ -10,6 +10,8 @@
 
 namespace engine::ecs {
 
+namespace xtti = rtti;
+
 template <typename T>
 inline constexpr bool kTriviallyRelocatable =
 #if defined(__cpp_lib_trivially_relocatable)
@@ -18,7 +20,7 @@ inline constexpr bool kTriviallyRelocatable =
     std::is_trivially_copyable_v<T>;
 #endif
 
-constexpr uint16_t kMaxComponents = 256u;
+constexpr uint16_t kMaxComponents = 0x100u; // 256u
 using TypeId = uint32_t;
 
 struct ComponentType;
@@ -26,8 +28,8 @@ struct ComponentType;
 template <typename T>
 inline constexpr TypeId typeId() noexcept {
     static const TypeId id = []() noexcept {
-        constexpr TypeId v = static_cast<TypeId>(
-            ctti::UniqueTypeId<ComponentType, TypeId>::template typeId<std::remove_cvref_t<T>>());
+        const TypeId v = static_cast<TypeId>(
+            xtti::UniqueTypeId<ComponentType, TypeId>::template typeId<std::remove_cvref_t<T>>());
         if (v >= kMaxComponents) {
             assert(false && "too many component types");
             std::abort();
@@ -45,13 +47,13 @@ struct TypeMetaInfo {
 class TypeRegistry {
     template<typename T>
     constexpr static void buildInfo() noexcept {
-        constexpr auto id = typeId<T>();
+        const auto id = typeId<T>();
         _info[id] = {sizeof(T), alignof(T)};
     }
 
 public:
     template<typename... Args>
-    static void register_types() noexcept {
+    constexpr static void register_types() noexcept {
         (buildInfo<Args>(), ...);
     }
 

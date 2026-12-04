@@ -1930,6 +1930,7 @@ namespace example {
     void Example::createDefaultResources() {
 
         engine::ecs::TypeRegistry::register_types<int, double, char>();
+        engine::ecs::TypeRegistry::register_types<uint16_t, double, uint8_t>();
 
         printf(
             "types meta test:\n%d, %d, %d\n%d, %d, %d\n", 
@@ -1938,7 +1939,7 @@ namespace example {
             engine::ecs::TypeRegistry::info(2u).size,
             engine::ecs::TypeRegistry::info<char>().size, 
             engine::ecs::TypeRegistry::info<double>().size, 
-            engine::ecs::TypeRegistry::info<int>().size
+            engine::ecs::TypeRegistry::info<uint16_t>().size
         );
         
 
