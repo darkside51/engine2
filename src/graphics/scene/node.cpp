@@ -45,9 +45,9 @@ namespace engine::scene {
 
     bool Node::calculateWorldTransform(bool recalculate) noexcept {
         if (state.isTransformDirty() || recalculate) {
-            if (parent == nullptr) {
+            if (parent == nullptr) [[unlikely]] {
                 transforms->world[slot] = transforms->local[slot];
-            } else { [[likely]]
+            } else [[likely]] { 
                 transforms->world[slot] = parent->getWorldTransform() * transforms->local[slot];
             }
 

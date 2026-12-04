@@ -20,7 +20,7 @@ public:
     virtual ~AttachmentImpl() = default;
 };
 
-class CustomSceneObject : public AttachmentObject {
+class CustomSceneObject final : public AttachmentObject {
 public:
     template<typename T, typename = std::enable_if_t<std::is_base_of_v<ICustomSceneDelegate, std::decay_t<T>>>>
     CustomSceneObject(T &&, const T::object_type &) = delete;

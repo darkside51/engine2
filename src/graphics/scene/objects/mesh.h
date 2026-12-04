@@ -31,13 +31,13 @@ namespace mesh {
         eSkinCpu = 2u
     };
 
-    class Skeleton : public AttachmentObject {
+    class Skeleton final : public AttachmentObject {
     public:
         explicit Skeleton(const graphics::models::MeshData & meshData);
         ~Skeleton() /*override*/ = default;
 
         uint32_t nodesCount() const noexcept {
-            return _nodes.size();
+            return _nodesCount;
         }
 
         uint16_t skinMatricesCount() const noexcept;
@@ -69,9 +69,10 @@ namespace mesh {
     private:
         const graphics::models::MeshData & _meshData;
         stl::vector<Node *> _nodes;
+        uint32_t _nodesCount = 0u;
     };
 
-    class Mesh : public AttachmentObject {
+    class Mesh final : public AttachmentObject {
     public:
         Mesh(const graphics::models::Primitive & primitive, uint32_t dataIndex, uint16_t geometryDataIndex, 
             uint16_t skin, uint32_t pipeline);

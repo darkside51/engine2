@@ -16,7 +16,7 @@ namespace engine::scene {
     }
 
     void SkeletalAnimator::enlarge2(uint32_t count) {
-        if (count <= _transforms.size()) {
+        if (count <= _transforms.size()) [[unlikely]] {
             return;
         }
 

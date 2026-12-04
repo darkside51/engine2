@@ -109,7 +109,7 @@ namespace engine::scene {
         bool cmp(const AttachmentObject &) const noexcept { return false; }
     };
 
-    struct Dummy : AttachmentObject {
+    struct Dummy final : public AttachmentObject {
         explicit Dummy();
         ~Dummy() /*override*/ = default;
     };

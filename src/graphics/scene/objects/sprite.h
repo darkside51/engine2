@@ -15,7 +15,7 @@ namespace engine::scene {
         eLinear = 1u
     };
 
-    class Sprite : public AttachmentObject {
+    class Sprite final : public AttachmentObject {
     public:
         Sprite(const graphics::ImageFrame2D & frame, uint32_t pipeline);
         ~Sprite() /*override*/ = default;

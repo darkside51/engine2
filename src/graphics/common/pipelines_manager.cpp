@@ -22,7 +22,7 @@ namespace engine::graphics {
     }
 
     uint32_t PipelinesManager::registerGraphicsPipeline(rhi::runtime::PipelinePtr && pipeline) {
-        if (pipeline) { [[likely]]
+        if (pipeline) [[likely]] { 
             _graphicsPipelines.emplace_back(std::move(pipeline));
             return _graphicsPipelines.size() - 1u;
         }
@@ -32,7 +32,7 @@ namespace engine::graphics {
     }
 
     const rhi::runtime::PipelinePtr & PipelinesManager::getGraphicsPipeline(uint32_t pipelineId) const noexcept {
-        if (pipelineId >= _graphicsPipelines.size()) { [[unlikely]]
+        if (pipelineId >= _graphicsPipelines.size()) [[unlikely]] { 
             LOG_E("PipelinesManager::getGraphicsPipeline: no pipeline with id %s", pipelineId);
             return kNullPipeline;
         }
@@ -40,7 +40,7 @@ namespace engine::graphics {
     }
 
     uint32_t PipelinesManager::registerComputePipeline(rhi::runtime::PipelinePtr && pipeline) {
-        if (pipeline) { [[likely]]
+        if (pipeline) [[likely]] { 
             _computesPipelines.push_back(std::move(pipeline));
             return _computesPipelines.size() - 1u;
         }
@@ -50,7 +50,7 @@ namespace engine::graphics {
     }
 
     const rhi::runtime::PipelinePtr & PipelinesManager::getComputePipeline(uint32_t pipelineId) const noexcept {
-        if (pipelineId >= _computesPipelines.size()) { [[unlikely]]
+        if (pipelineId >= _computesPipelines.size()) [[unlikely]] { 
             LOG_E("PipelinesManager::getComputePipeline: no pipeline with id %s", pipelineId);
             return kNullPipeline;
         }

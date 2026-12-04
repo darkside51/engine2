@@ -28,7 +28,7 @@ namespace engine::graphics {
     }
 
     rhi::runtime::RenderPass RenderPassManager::getRenderPass(uint32_t idx) const noexcept {
-        if (idx >= _passes.size()) { [[unlikely]]
+        if (idx >= _passes.size()) [[unlikely]] { 
             LOG_E("RenderPassManager::getRenderPass: no pass with id %s", idx);
             return nullptr;
         }

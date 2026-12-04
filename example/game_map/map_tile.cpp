@@ -489,7 +489,7 @@ namespace g_map {
         uint8_t frame) {
         using namespace engine;
 
-        if (_dirtyGeometry) { [[unlikely]]
+        if (_dirtyGeometry) [[unlikely]] { 
             buildGeometry(transferCommandList);
         }
 

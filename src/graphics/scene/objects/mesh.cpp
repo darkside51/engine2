@@ -12,7 +12,10 @@ namespace engine::scene {
 
     // skeleton:
     Skeleton::Skeleton(const graphics::models::MeshData & meshData) :
-        AttachmentObject(ctti::typeIndex<AttachmentObject, Skeleton>()), _meshData(meshData), _nodes(meshData.nodes.size()) {
+        AttachmentObject(ctti::typeIndex<AttachmentObject, Skeleton>()), 
+        _meshData(meshData), 
+        _nodes(meshData.nodes.size()), 
+        _nodesCount(_nodes.size()) {
     }
 
     uint16_t Skeleton::skinMatricesCount() const noexcept {

@@ -484,36 +484,26 @@ namespace engine::scene {
         {
             uint16_t animId = kUndefinedAnimId;
             const SkeletalAnimation * currentAnim = nullptr;
-            AttachmentObject * currentObject = nullptr;
-            bool enlarged = false;
+            const AttachmentObject * currentObject = nullptr;
 
             for (const auto & [animInfo, object, mix] : animations) {
-                const bool firstForObject = (currentObject != object);
-                if (firstForObject) {
-                    currentObject = object;
-                    enlarged = false;
-                }
-
                 if (animInfo.animationId != animId) {
                     animId = animInfo.animationId;
                     currentAnim = (animId < animsCount) ? animsById[animId] : nullptr;
                 }
 
-                if (currentAnim) {
-                    auto * skeleton = static_cast<Skeleton *>(object);
+                if (currentAnim) [[likely]] { 
+                    auto & skeleton = *static_cast<Skeleton *>(object);
 
-                    if (!enlarged) {
-                        animator.enlarge2(skeleton->nodesCount());
-                        enlarged = true;
-                    }
-
+                    animator.enlarge2(skeleton.nodesCount());
                     animator.update2(nowTime * animInfo.speed - animInfo.startTime, *currentAnim);
 
-                    if (firstForObject) {
-                        animator.apply2(*skeleton);
+                    if (currentObject != object) {
+                        animator.apply2(skeleton);
                     } else {
-                        animator.apply2(*skeleton, mix);
+                        animator.apply2(skeleton, mix);
                     }
+                    currentObject = object;
                 }
             }
         }
@@ -521,7 +511,7 @@ namespace engine::scene {
 
     void Scene::animate(std::chrono::time_point<std::chrono::steady_clock> now, float delta, stl::span<AttachmentObject*> objects) {
         //return;
-        if (objects.empty()) {
+        if (objects.empty()) [[unlikely]] {
             return;
         }
 
@@ -1519,7 +1509,7 @@ namespace engine::scene {
             auto * delegate2 = &object.getDelegate();
 
             if (delegate != delegate2) {
-                if (delegate->isDrawEnabled()) { [[likely]]
+                if (delegate->isDrawEnabled()) [[likely]] { 
                     delegate->draw(currentIt, it, *this, viewParams, _currentPass, commandList, frame);
                 }
                 delegate = delegate2;
@@ -1527,7 +1517,7 @@ namespace engine::scene {
             }
         }
 
-        if (delegate->isDrawEnabled()) { [[likely]]
+        if (delegate->isDrawEnabled()) [[likely]] { 
             delegate->draw(currentIt, end, *this, viewParams, _currentPass, commandList, frame);
         }
     }
