@@ -10,7 +10,7 @@
 
 namespace engine::ecs {
 
-namespace xtti = rtti;
+namespace xtti = ctti;
 
 template <typename T>
 inline constexpr bool kTriviallyRelocatable =
@@ -38,38 +38,6 @@ inline constexpr TypeId typeId() noexcept {
     }();
     return id;
 }
-
-struct TypeMetaInfo {
-    uint16_t size;
-    uint16_t align;
-};
-
-class TypeRegistry {
-    template<typename T>
-    constexpr static void buildInfo() noexcept {
-        const auto id = typeId<T>();
-        _info[id] = {sizeof(T), alignof(T)};
-    }
-
-public:
-    template<typename... Args>
-    constexpr static void register_types() noexcept {
-        (buildInfo<Args>(), ...);
-    }
-
-    static const TypeMetaInfo & info(TypeId id) noexcept {
-        assert(id < kMaxComponents && "too many component types");
-        return _info[id];
-    }
-
-    template<typename T>
-    static const TypeMetaInfo & info() noexcept {
-        return info(typeId<T>());
-    }
-
-private:
-    inline static stl::array<TypeMetaInfo, kMaxComponents> _info = {};
-};
 
 struct Entity {
     uint32_t index = 0xff'ff'ff'ffu;

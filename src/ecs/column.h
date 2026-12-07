@@ -19,7 +19,7 @@ public:
 
     Column() = delete;
 
-    explicit Column(const ComponentMeta & meta) noexcept : _meta(&meta) {}
+    explicit Column(const MetaInfo & meta) noexcept : _meta(&meta) {}
 
     Column(Column && other) noexcept
         : _meta(std::exchange(other._meta, nullptr))
@@ -45,7 +45,7 @@ public:
         release(); 
     }
 
-    const ComponentMeta & meta() const noexcept { 
+    const MetaInfo & meta() const noexcept { 
         assert(_meta != nullptr);
         return *_meta; 
     }
@@ -266,7 +266,7 @@ private:
         _size = 0u;
     }
 
-    const ComponentMeta * _meta = nullptr;
+    const MetaInfo * _meta = nullptr;
     std::byte * _data = nullptr;
     size_t _size = 0u;
     size_t _capacity = 0u;

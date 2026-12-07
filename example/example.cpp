@@ -67,6 +67,7 @@
 #include "graphics/ui/utils/texture_viewer.h"
 
 #include "ecs/mask.h"
+#include "ecs/meta.h"
 
 #include <imgui.h>
 

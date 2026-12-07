@@ -1,6 +1,7 @@
 #pragma once
 
 #include "types.h"
+
 #include <cstdint>
 #include <new>
 #include <type_traits>
@@ -8,20 +9,20 @@
 
 namespace engine::ecs {
 
-struct ComponentMeta {
+struct MetaInfo {
     TypeId type = 0u;
-    uint32_t size  = 0u;
+    uint32_t size = 0u;
     uint32_t align = 1u;
     bool trivially_relocatable = false;
     bool trivially_destructible = false;
     bool trivially_copyable = false;
 
-    void (*move_construct)(void* dst, void* src) noexcept = nullptr;
-    void (*move_replace)(void* dst, void* src) noexcept = nullptr;
-    void (*destroy)(void* ptr) noexcept = nullptr;
+    void (*move_construct)(void * dst, void * src) noexcept = nullptr;
+    void (*move_replace)(void * dst, void * src) noexcept = nullptr;
+    void (*destroy)(void * ptr) noexcept = nullptr;
 
     template <typename T>
-    static ComponentMeta of() noexcept {
+    static constexpr MetaInfo of() noexcept {
         static_assert(std::is_nothrow_move_constructible_v<T>);
         static_assert(std::is_nothrow_destructible_v<T>);
         static_assert(!std::is_const_v<T> && !std::is_reference_v<T>);
@@ -32,16 +33,59 @@ struct ComponentMeta {
             .trivially_relocatable = kTriviallyRelocatable<T>,
             .trivially_destructible = std::is_trivially_destructible_v<T>,
             .trivially_copyable = std::is_trivially_copyable_v<T>,
-            .move_construct = [](void* d, void* s) noexcept {
+            .move_construct = [](void * d, void * s) noexcept {
                 ::new (d) T(std::move(*static_cast<T*>(s)));
             },
-            .move_replace = [](void* d, void* s) noexcept {
-                static_cast<T*>(d)->~T();
-                ::new (d) T(std::move(*static_cast<T*>(s)));
+            .move_replace = [](void * d, void * s) noexcept {
+                static_cast<T *>(d)->~T();
+                ::new (d) T(std::move(*static_cast<T *>(s)));
             },
-            .destroy = [](void* p) noexcept { static_cast<T*>(p)->~T(); },
+            .destroy = [](void * p) noexcept { static_cast<T *>(p)->~T(); },
         };
     }
+};
+
+// struct TypeMetaInfo {
+//     uint16_t size;
+//     uint16_t align;
+
+//     template <typename T>
+//     static constexpr TypeMetaInfo of() noexcept {
+//         return {
+//             .size = static_cast<uint32_t>(sizeof(T)), 
+//             .align = static_cast<uint32_t>(alignof(T))
+//         };
+//     }
+// };
+
+class TypeRegistry {
+public:
+    using type_meta = MetaInfo;
+
+    template<typename... Args>
+    constexpr static void register_types() noexcept {
+        (_build_info<Args>(), ...);
+    }
+
+    static const type_meta & info(TypeId id) noexcept {
+        assert(id < kMaxComponents && "too many component types");
+        return _info[id];
+    }
+
+    template<typename T>
+    static const type_meta & info() noexcept {
+        return info(typeId<T>());
+    }
+
+private:
+    template<typename T>
+    constexpr static void _build_info() noexcept {
+        constexpr auto id = typeId<T>();
+        _info[id] = type_meta::of<T>();
+    }
+
+    TypeRegistry() = delete;
+    inline static stl::array<type_meta, kMaxComponents> _info = {};
 };
 
 }
