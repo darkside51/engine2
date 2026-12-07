@@ -14,6 +14,13 @@ struct Mask {
     using type = stl::array<uint64_t, kWords>;
     type bits{};
 
+    template<typename... Args>
+    constexpr static Mask from_types() noexcept {
+        Mask m;
+        (m.set<Args>(), ...);
+        return m;
+    }
+
     // bits[id >> 6u] - array index, (id & 63u) - bit index
     void set(TypeId id) noexcept { 
         assert(id < kMaxComponents);

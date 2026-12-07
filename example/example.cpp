@@ -66,6 +66,7 @@
 
 #include "graphics/ui/utils/texture_viewer.h"
 
+#include "ecs/chunk.h"
 #include "ecs/mask.h"
 #include "ecs/meta.h"
 
@@ -1928,10 +1929,25 @@ namespace example {
         }
     }
 
-    void Example::createDefaultResources() {
-
+    void ecs_test() {
         engine::ecs::TypeRegistry::register_types<int, double, char>();
         engine::ecs::TypeRegistry::register_types<uint16_t, double, uint8_t>();
+
+        struct C0 {
+            engine::vec3f p;
+        };
+        struct C1 {
+            uint16_t health;
+        };
+        struct C2 {
+            engine::vec3f v;
+        };
+
+        engine::ecs::TypeRegistry::register_types<C0, C1, C2>();
+        const engine::ecs::Mask m = engine::ecs::Mask::from_types<C0, C2>();
+        engine::ecs::memory::Chunk chunk(m);
+
+        printf("ecs chunk capacity: %u / %u\n", chunk.capacity(), chunk.header().lastIndex);
 
         printf(
             "types meta test:\n%d, %d, %d\n%d, %d, %d\n", 
@@ -1942,10 +1958,14 @@ namespace example {
             engine::ecs::TypeRegistry::info<double>().size, 
             engine::ecs::TypeRegistry::info<uint16_t>().size
         );
-        
 
         const auto mask = engine::ecs::createMask<int, double, char>();
         const auto mask2 = engine::ecs::createMask<double, char>();
+    }
+
+    void Example::createDefaultResources() {
+
+        ecs_test();
 
         using namespace engine::rhi;
         using namespace engine::graphics;

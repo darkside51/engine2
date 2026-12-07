@@ -22,8 +22,12 @@ namespace engine {
 		return ((value + align - 1) / align) * align;
 	}
 
+    constexpr inline size_t stride(size_t size, size_t align) noexcept {
+        return (size / align) * align;
+    }
+
 	template<typename T>
     constexpr inline size_t stride() noexcept {
-        return (sizeof(T) / alignof(T)) * alignof(T);
+        return stride(sizeof(T), alignof(T));
     }
 }
