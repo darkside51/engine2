@@ -117,6 +117,27 @@ public:
         return { m, m + capacity() };
     }
 
+
+    template<typename T>
+    stl::span<T> objects_array_of() noexcept {
+        // Objects of type T have already been created at the address base_ptr via placement new / construct_at. 
+        // std::launder tells the compiler: "there are live objects of type T at this address;
+        // do not optimize access based on the original pointer type (std::byte* / void*)".
+        auto * mem = reinterpret_cast<std::byte*>(_memory) + offset_of<T>();
+        T * m = std::launder(reinterpret_cast<T*>(mem));
+        return { m, m + capacity() };
+    }
+
+    template<typename T>
+    stl::span<const T> objects_array_of() const noexcept {
+        // Objects of type T have already been created at the address base_ptr via placement new / construct_at. 
+        // std::launder tells the compiler: "there are live objects of type T at this address;
+        // do not optimize access based on the original pointer type (std::byte* / void*)".
+        const auto * mem = reinterpret_cast<const std::byte*>(_memory) + offset_of<T>();
+        const T * m = std::launder(reinterpret_cast<const T*>(mem));
+        return { m, m + capacity() };
+    }
+
     bool empty() const noexcept {
         return header().lastIndex == header().info.capacity - 1u;
     }
