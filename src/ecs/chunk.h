@@ -7,9 +7,11 @@
 #include "stl/array.h"
 #include "stl/span.h"
 
+#include <cassert>
 #include <cstddef>
 #include <cstdlib>
 #include <limits>
+#include <memory>
 
 namespace engine::ecs::memory {
 
@@ -17,23 +19,23 @@ class Chunk {
     static constexpr size_t kChunkSizeInBytes = 16u * 1024u; // 16kb
 
 public:
-    struct ChunkMetaInfo;
+    struct TypeInfo;
 
 private:
     struct Header {
         uint32_t lastIndex = std::numeric_limits<uint32_t>::max();
-        // нужны offsets до каждого массива компонент, относительно _memory, хранить где - то снаружи, чтоб не копировать во все чанки, тут можно держать ссылку
-        const ChunkMetaInfo & info;
+        const TypeInfo & info;
 
-        Header(const ChunkMetaInfo & info) : info(info) {}
+        Header(const TypeInfo & info) : info(info) {}
     };
 
 public:
-    struct ChunkMetaInfo {
+    struct TypeInfo {
         stl::array<uint32_t, kMaxComponents> offsets;
+        Mask mask;
         uint32_t capacity;
 
-        ChunkMetaInfo(const Mask & m) {
+        TypeInfo(const Mask & m) : mask(m) {
             size_t totalStride = 0u;
             for (uint16_t i = 0u; i < kMaxComponents; ++i) {
                 if (m.check(i)) {
@@ -66,14 +68,7 @@ public:
     };
 
 public:
-    Chunk(const Mask & m) : 
-        _memory{std::malloc(kChunkSizeInBytes)} {            
-        // kChunkSizeInBytes - sizeof(Header);
-        static ChunkMetaInfo info{m};
-        new(_memory) Header{info};
-    }
-
-    Chunk(const ChunkMetaInfo & info) :
+    Chunk(const TypeInfo & info) :
         _memory{std::malloc(kChunkSizeInBytes)}
     {            
         new(_memory) Header{info};
@@ -84,15 +79,23 @@ public:
     }
 
     const Header & header() const noexcept {
+        return *start_lifetime_as_impl<const Header>(_memory);
+    }
+
+    Header & header() noexcept {
         return *start_lifetime_as_impl<Header>(_memory);
     }
 
+    const Mask & mask() const noexcept {
+        return header().info.mask;
+    }
+
     uint32_t capacity() const noexcept {
-        return start_lifetime_as_impl<Header>(_memory)->info.capacity;
+        return header().info.capacity;
     }
 
     uint32_t offset_of(TypeId id) const noexcept {
-        return start_lifetime_as_impl<Header>(_memory)->info.offsets[id];
+        return header().info.offsets[id];
     }
 
     template<typename T>
@@ -107,8 +110,49 @@ public:
         return { m, m + capacity() };
     }
 
+    template<typename T>
+    stl::span<const T> array_of() const noexcept {
+        const auto * mem = reinterpret_cast<const std::byte*>(_memory) + offset_of<T>();
+        const T * m = start_lifetime_as_array_impl<T>(mem, capacity());
+        return { m, m + capacity() };
+    }
+
+    bool empty() const noexcept {
+        return header().lastIndex == header().info.capacity - 1u;
+    }
+
+    uint32_t emplace() noexcept {
+        const auto result = ++header().lastIndex;
+        return result;
+    }
+
+    void erase(uint32_t idx) noexcept {
+        // todo: swap with last
+    }
+
 private:
     void * _memory = nullptr;
+};
+
+class ChunksArray {
+public:
+    ChunksArray(const Mask & m) : _typeInfo(m), _chunks{1u} {
+        _chunks[0u] = std::make_unique<Chunk>(_typeInfo);
+    }
+
+    const Chunk & operator[](uint16_t i) const noexcept {
+        assert(i < _chunks.size());
+        return *_chunks[i];
+    }
+
+    Chunk & operator[](uint16_t i) noexcept {
+        assert(i < _chunks.size());
+        return *_chunks[i];
+    }
+
+private:
+    Chunk::TypeInfo _typeInfo;
+    std::vector<std::unique_ptr<Chunk>> _chunks;
 };
 
 }

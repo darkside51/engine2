@@ -1944,8 +1944,8 @@ namespace example {
         };
 
         engine::ecs::TypeRegistry::register_types<C0, C1, C2>();
-        const engine::ecs::Mask m = engine::ecs::Mask::from_types<C0, C2>();
-        engine::ecs::memory::Chunk chunk(m);
+        engine::ecs::memory::ChunksArray chunks{engine::ecs::Mask::from_types<C0, C2>()};
+        auto & chunk = chunks[0u];
 
         LOG_I(
             "ecs chunk capacity: %u / %u / offsets: C0 = %u, C2 = %u", 
