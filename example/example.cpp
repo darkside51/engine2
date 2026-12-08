@@ -1947,10 +1947,21 @@ namespace example {
         const engine::ecs::Mask m = engine::ecs::Mask::from_types<C0, C2>();
         engine::ecs::memory::Chunk chunk(m);
 
-        printf("ecs chunk capacity: %u / %u\n", chunk.capacity(), chunk.header().lastIndex);
+        LOG_I(
+            "ecs chunk capacity: %u / %u / offsets: C0 = %u, C2 = %u", 
+            chunk.capacity(), chunk.header().lastIndex, 
+            chunk.offset_of<C0>(), chunk.offset_of<C2>()
+        );
 
-        printf(
-            "types meta test:\n%d, %d, %d\n%d, %d, %d\n", 
+        chunk.array_of<C0>()[3u] = {.p = {1.0f, 0.0f, 23.5f}};
+        chunk.array_of<C0>()[4u] = {.p = {4.0f, 2.0f, 777.5f}};
+        chunk.array_of<C0>()[5u] = {.p = {1.0f, 3.0f, 23.5f}};
+
+        const engine::vec3f & v0 = chunk.array_of<C0>()[4u].p;
+        LOG_I("v = {%f, %f, %f}", v0.x, v0.y, v0.z);
+
+        LOG_I(
+            "types meta test:\n%d, %d, %d\n%d, %d, %d", 
             engine::ecs::TypeRegistry::info(0u).size, 
             engine::ecs::TypeRegistry::info(1u).size, 
             engine::ecs::TypeRegistry::info(2u).size,
