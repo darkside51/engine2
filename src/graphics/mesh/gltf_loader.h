@@ -210,11 +210,19 @@ namespace graphics::models {
 		uint16_t bufferView = kInvalidValue;
 	};
 
+	struct TextureTransform {
+		stl::array<float, 2u> offset;
+		stl::array<float, 2u> scale;
+		stl::array<float, 2u> rotation;
+	};
+
     struct TextureInfo {
 		uint16_t index = kInvalidValue;
 		uint16_t texCoord = kInvalidValue;
 		float scale = 1.0f; // for normalTexture
 		float strength = 1.0f; // for occolusionTexture
+
+		std::optional<TextureTransform> transform = std::nullopt;
 	};
 
     struct Material {

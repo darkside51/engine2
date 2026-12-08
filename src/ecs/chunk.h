@@ -15,6 +15,7 @@ class Chunk {
 
     struct Header {
         uint32_t lastIndex = std::numeric_limits<uint32_t>::max();
+        // нужны offsets до каждого массива компонент, относительно _memory, хранить где - то снаружи, чтоб не копировать во все чанки, тут можно держать ссылку
     };
 
 public:
@@ -52,6 +53,7 @@ public:
 
     ~Chunk() {
         std::free(_memory);
+        _capacity = 0u;
     }
 
     const Header & header() const noexcept {
@@ -64,7 +66,7 @@ public:
 
 private:
     void * _memory = nullptr;
-    uint32_t _capacity;
+    uint32_t _capacity = 0u;
 };
 
 }

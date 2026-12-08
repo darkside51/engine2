@@ -36,9 +36,9 @@ layout(push_constant) uniform Data {
 	uint objectsCount;
 	uint invocationsPerObject;
 	uint indicesOffset;
-
 	uint transformsOffset;
 	uint skeletonsOffset;
+	uint skinMatricesOffset;
 } push;
 
 void main() {
@@ -53,7 +53,7 @@ void main() {
 		return;
 	}
 
-	const uint transformIdx = skin_offsets.data[objectId + push.firstObject + push.transformsOffset];
+	const uint transformIdx = skin_offsets.data[objectId + push.firstObject + push.transformsOffset] + push.skinMatricesOffset;
 	const int vertexId = int(u_indices.data[invocationId % push.invocationsPerObject + push.indicesOffset]);
 
 	const vec4 a_weights = texelFetch(u_weights, vertexId);

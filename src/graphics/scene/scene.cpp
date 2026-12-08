@@ -1182,6 +1182,7 @@ namespace engine::scene {
             uint32_t indicesOffset;
             uint32_t transformsOffset;
             uint32_t skeletonsOffset;
+            uint32_t skinMatricesOffset;
         };
 
         const auto & mesh = *static_cast<const Mesh*>(*begin);
@@ -1196,7 +1197,8 @@ namespace engine::scene {
             .invocationsPerObject = vertexToCompute,
             .indicesOffset = g.uniqueIndexOffset,
             .transformsOffset = transformIndex,
-            .skeletonsOffset = skeletonsOffset
+            .skeletonsOffset = skeletonsOffset,
+            .skinMatricesOffset = g.skinMatricesOffset
         };
 
         while (count > 0u) {

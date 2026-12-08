@@ -21,6 +21,7 @@ namespace engine::graphics::models {
         constexpr auto kKtxExtension = "KHR_texture_basisu";
         constexpr auto kMeshoptCompressionExtension = "EXT_meshopt_compression";
         constexpr auto kMeshQuantizationExtension = "KHR_mesh_quantization";
+        constexpr auto kTextureTransformExtension = "KHR_texture_transform";
     }
 
     template <typename K, typename T>
@@ -509,6 +510,21 @@ namespace engine::graphics::models {
 		info.texCoord = json::getValue(object, "texCoord", uint16_t(0u));
 		info.scale = json::getValue(object, "scale", 1.0f);
 		info.strength = json::getValue(object, "strength", 1.0f);
+
+        if (auto * ext = json::findChild(object, "extensions")) {
+            if (auto * texTransfomrExt = json::findChild(*ext, extensions::kTextureTransformExtension)) {
+                auto & object = *texTransfomrExt;
+                const auto offset = json::getArray<float>(object, "offset");
+                const auto scale = json::getArray<float>(object, "scale");
+                const auto rotation = json::getValue(object, "rotation", 0.0f);
+
+                info.transform = {
+                    .offset = {offset[0u], offset[1u]}, 
+                    .scale = {scale[0u], scale[1u]}, 
+                    .rotation = {std::cos(rotation), std::sin(rotation)}
+                };
+            }
+        }
 	}
 
     void parseImage(Image & image, const json::Json & object, std::string_view path) {

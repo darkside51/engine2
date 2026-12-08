@@ -337,6 +337,9 @@ namespace engine::graphics::models {
         stl::vector<mat4f> nodeGlobals;
         stl::vector<uint16_t> meshSkins;
 
+        // index of the first matrix of every skin
+        stl::vector<uint16_t> skinMatricesOffsets;
+
         if (!skins.empty() && !nodes.empty()) {
             nodeGlobals.resize(nodes.size(), mat4f{1.0f});
 
@@ -359,6 +362,13 @@ namespace engine::graphics::models {
                 if (rootId < nodes.size()) {
                     computeNodeGlobals(computeNodeGlobals, rootId, mat4f{1.0f});
                 }
+            }
+
+            uint16_t mOffset = 0u;
+            skinMatricesOffsets.reserve(skins.size());
+            for (const auto & skin : skins) {
+                skinMatricesOffsets.emplace_back(mOffset);
+                mOffset += skin.joints.size();
             }
 
             meshSkins.resize(layout.meshes.size(), kInvalidValue);
@@ -399,6 +409,13 @@ namespace engine::graphics::models {
                 primitive.material = srcPrimitive.material;
                 primitive.primitiveMode = srcPrimitive.mode;
 
+                {
+                    const auto primitiveSkin = meshSkins.empty() ? kInvalidValue : meshSkins[meshIndex];
+                    if (primitiveSkin != kInvalidValue && primitiveSkin < skinMatricesOffsets.size()) {
+                        primitive.skinMatricesOffset = skinMatricesOffsets[primitiveSkin];
+                    }
+                }
+
                 // position of the tangent stream in the vertex buffers layout
                 size_t tangentAttributeIndex = allowedAttributes.size();
                 for (size_t i = 0u; i < allowedAttributes.size(); ++i) {
@@ -415,6 +432,12 @@ namespace engine::graphics::models {
                         break;
                     }
                 }
+                
+                const TextureTransform * textureTransform = nullptr;
+                if (layout.materials[primitive.material].pbrMetallicRoughness.baseColorTexture.transform.has_value()) {
+                    textureTransform = &layout.materials[primitive.material].pbrMetallicRoughness.baseColorTexture.transform.value();
+                }
+                // 
 
                 { // indices
                     const Accessor & accessor = layout.accessors[srcPrimitive.indices];
@@ -504,7 +527,16 @@ namespace engine::graphics::models {
                             componentType != AccessorComponentType::eFloat
                             && semanticDimension / kOptimalComponentCount[semanticId] == 2u;
 
-                        if (!needsHalfConversion && sourceStride == elementSize && elementSize == semanticDimension) {
+                        const bool useTextureTransform = 
+                            textureTransform != nullptr && 
+                            semantic == AttributeSemantic::eUv0; // todo: texture transfrom for uv0, other not supported
+
+                        if (
+                            !needsHalfConversion && 
+                            !useTextureTransform && 
+                            sourceStride == elementSize && 
+                            elementSize == semanticDimension
+                        ) {
                             memcpy(&vbData[currentBufferOffset], srcBegin, targetDataSize);
                         } else {
                             const auto componentCount = accessor.componentsCount();
@@ -532,13 +564,30 @@ namespace engine::graphics::models {
                                     {
                                         // KHR_mesh_quantization: dequantize (respecting accessor.normalized)
                                         // and store as half float
+                                        float accessorValuef = 0.0f;
                                         if (componentType == AccessorComponentType::eFloat) {
-                                            dst16[targetIndex + j] = float_to_uint16(srcf[j]);
+                                            accessorValuef = srcf[j];
                                         } else {
                                             const auto * srcComponent = srcElement + j * getTypeSize(componentType);
-                                            dst16[targetIndex + j] = float_to_uint16(
-                                                readAccessorComponent(srcComponent, componentType, accessor.normalized));
+                                            accessorValuef =
+                                                readAccessorComponent(srcComponent, componentType, accessor.normalized);
                                         }
+
+                                        // KHR_texture_transform
+                                        if (useTextureTransform) { // uv(R16G16) kOptimalComponentCount = 2u, kOptimalSemanticsSizeBytes = 4u  
+                                            const float c = textureTransform->rotation[0u];
+                                            const float s = textureTransform->rotation[1u];
+                                            const float su = textureTransform->scale[0] * accessorValuef;
+                                            const float sv = textureTransform->scale[1] * accessorValuef;
+
+                                            if (j & 1u) { // uv.y
+                                                accessorValuef = -s * su + c * sv + textureTransform->offset[1u];
+                                            } else { // uv.x
+                                                accessorValuef = c * su + s * sv + textureTransform->offset[0u];
+                                            }
+                                        }
+
+                                        dst16[targetIndex + j] = float_to_uint16(accessorValuef);
                                     }
                                         break;
                                     case 1u:

@@ -2140,7 +2140,7 @@ namespace example {
                 animationManager,
                 "wheel", 
                 "assets/models/",
-                "Minsk_wheel.glb",
+                "snowball_compressed.glb",
                 [](uint32_t modelIndex) {
                     engine::scene::MeshPipelines pipelines = {
                         .commonPipeline = 2u, 
@@ -2987,10 +2987,10 @@ namespace example {
                     auto * skeleton = static_cast<engine::scene::Skeleton *>(attachment);
                     const auto nowAnimTime = scene->getAnimationClock();
                     if (skeleton->getAnimMix() == 0.0f) {
-                        if (skeleton->getAnimationId() == 6) {
+                        if (skeleton->getAnimationId() == 4) {
                             skeleton->setAnimation(nowAnimTime, 5, 1.0f);
                         } else if (skeleton->getAnimationId() == 5) {
-                            skeleton->setAnimation(nowAnimTime, 6, 1.0f);
+                            skeleton->setAnimation(nowAnimTime, 4, 1.0f);
                         }
                     }
                 }
