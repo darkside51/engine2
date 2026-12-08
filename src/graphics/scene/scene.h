@@ -500,9 +500,7 @@ void Scene::fillAttachmentsArray(const ViewParams & viewParams, Node * root, Con
         return true;
     });
 
-    stl::sort(objects.begin(), objects.end(), [](const AttachmentObject * a, const AttachmentObject * b) noexcept {
-        return compareAttachmentsForDraw(*a, *b);
-    });
+    sortObjectsForDraw(objects);
 }
 
 }

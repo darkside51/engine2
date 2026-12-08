@@ -2173,7 +2173,7 @@ namespace example {
                 animationManager,
                 "buster_drone", 
                 "assets/models/",
-                "buster_drone.glb",
+                "buster_drone_packed.glb",
                 [](uint32_t modelIndex) {
                     engine::scene::MeshPipelines pipelines = {
                         .commonPipeline = 1u, 
