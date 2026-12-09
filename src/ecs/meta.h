@@ -23,6 +23,8 @@ struct MetaInfo {
 
     template <typename T>
     static constexpr MetaInfo of() noexcept {
+        static_assert(alignof(T) <= alignof(std::max_align_t)); //!
+
         static_assert(std::is_nothrow_move_constructible_v<T>);
         static_assert(std::is_nothrow_destructible_v<T>);
         static_assert(!std::is_const_v<T> && !std::is_reference_v<T>);

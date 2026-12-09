@@ -1944,7 +1944,7 @@ namespace example {
         };
 
         engine::ecs::TypeRegistry::register_types<C0, C1, C2>();
-        engine::ecs::memory::ChunksArray chunks{engine::ecs::Mask::from_types<C0, C2>()};
+        engine::ecs::memory::ChunksArray chunks{engine::ecs::Mask::from_types<C0, C1, C2>()};
         auto & chunk = chunks[0u];
 
         LOG_I(
@@ -1959,6 +1959,15 @@ namespace example {
 
         const engine::vec3f & v0 = chunk.array_of<C0>()[4u].p;
         LOG_I("v = {%f, %f, %f}", v0.x, v0.y, v0.z);
+
+        chunk.enlarge(2u);
+        chunk.emplace_object(0u, C1{100u});
+        chunk.emplace_object(1u, C1{128u});
+
+        //chunk.erase(0u);
+        // chunk.erase_object<C1>(0u);
+
+        LOG_I("v1 = %u", chunk.array_of<C1>()[0u].health);
 
         LOG_I(
             "types meta test:\n%d, %d, %d\n%d, %d, %d", 

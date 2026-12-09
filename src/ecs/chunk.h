@@ -6,6 +6,7 @@
 #include "core/lifetime.h"
 #include "stl/array.h"
 #include "stl/span.h"
+#include "stl/vector.h"
 
 #include <cassert>
 #include <cstddef>
@@ -17,6 +18,7 @@ namespace engine::ecs::memory {
 
 class Chunk {
     static constexpr size_t kChunkSizeInBytes = 16u * 1024u; // 16kb
+    static constexpr uint32_t kUnknownOffset = 0xff'ff'ff'ffu; // uint32_t max
 
 public:
     struct TypeInfo;
@@ -36,26 +38,30 @@ public:
         uint32_t capacity;
 
         TypeInfo(const Mask & m) : mask(m) {
+            if (m.empty()) {
+                return;
+            }
+            
             size_t totalStride = 0u;
             for (uint16_t i = 0u; i < kMaxComponents; ++i) {
                 if (m.check(i)) {
                     const auto & meta = TypeRegistry::info(i);
-                    totalStride += stride(meta.size, meta.align);
+                    totalStride += align_value(meta.size, meta.align);
                 }
             }
 
             constexpr auto kHeaderStride = stride<Header>();
             capacity = (kChunkSizeInBytes - kHeaderStride) / totalStride;
             while (true) {
-                size_t offset = 0u;
+                size_t offset = kHeaderStride;
                 for (uint16_t i = 0u; i < kMaxComponents; ++i) {
                     if (m.check(i)) {
                         const auto & meta = TypeRegistry::info(i);
-                        offsets[i] = offset + kHeaderStride;
-                        offset = (offset + meta.align - 1u) / meta.align * meta.align;
-                        offset += meta.size * capacity;
+                        offset = align_value(offset, meta.align);
+                        offsets[i] = static_cast<uint32_t>(offset);
+                        offset += align_value(meta.size, meta.align) * capacity;
                     } else {
-                        offsets[i] = 0xff'ff'ff'ffu; // uint32_t max
+                        offsets[i] = kUnknownOffset;
                     }
                 }
 
@@ -69,21 +75,36 @@ public:
 
 public:
     Chunk(const TypeInfo & info) :
-        _memory{std::malloc(kChunkSizeInBytes)}
+        _memory{::operator new(kChunkSizeInBytes, std::align_val_t{alignof(std::max_align_t)})} // static_assert(alignof(T) <= alignof(std::max_align_t))
     {            
         new(_memory) Header{info};
     }
 
     ~Chunk() {
-        std::free(_memory);
+        auto & h = header();
+        if (h.lastIndex != std::numeric_limits<uint32_t>::max()) {
+            uint32_t i = 0u;
+            for (auto o : h.info.offsets) { // need destroy from all arrays
+                if (o != kUnknownOffset) {
+                    const auto & info = TypeRegistry::info(i);
+                    if (!info.trivially_destructible) {
+                        for (auto idx = 0u; idx <= h.lastIndex; ++idx) {
+                            info.destroy(get_object_ptr(idx, i));
+                        }
+                    }
+                }
+                ++i;
+            }
+        }
+        ::operator delete(_memory, std::align_val_t{alignof(std::max_align_t)});
     }
 
     const Header & header() const noexcept {
-        return *start_lifetime_as_impl<const Header>(_memory);
+        return *std::launder(reinterpret_cast<Header*>(_memory));
     }
 
     Header & header() noexcept {
-        return *start_lifetime_as_impl<Header>(_memory);
+        return *std::launder(reinterpret_cast<Header*>(_memory));
     }
 
     const Mask & mask() const noexcept {
@@ -139,16 +160,103 @@ public:
     }
 
     bool empty() const noexcept {
+        return header().lastIndex == std::numeric_limits<uint32_t>::max();
+    }
+
+    bool full() const noexcept {
         return header().lastIndex == header().info.capacity - 1u;
     }
 
-    uint32_t emplace() noexcept {
-        const auto result = ++header().lastIndex;
-        return result;
+    uint32_t enlarge(uint32_t size = 1u) noexcept {
+        auto & idx = header().lastIndex;
+        idx += size;
+        assert(idx < capacity());
+        return idx;
     }
 
     void erase(uint32_t idx) noexcept {
-        // todo: swap with last
+        assert(idx < capacity());
+        auto & lastIdx = header().lastIndex;
+        if (idx == lastIdx) {
+            uint16_t i = 0u;
+            for (auto o : header().info.offsets) {
+                if (o != kUnknownOffset) {
+                    const auto & info = TypeRegistry::info(i);
+                    if (!info.trivially_destructible) {
+                        info.destroy(get_object_ptr(idx, i));
+                    }
+                }
+                ++i;
+            }
+            --lastIdx;
+            return;
+        }
+
+        auto & h = header();
+        uint16_t i = 0u;
+        for (auto o : h.info.offsets) { // erase from all arrays
+            if (o != kUnknownOffset) {
+                erase_object(idx, i);
+            }
+            ++i;
+        }
+
+        --lastIdx;
+    }
+
+    void erase_object(uint32_t idx, TypeId id) noexcept {
+        const auto & info = TypeRegistry::info(id);
+        auto * a = get_object_ptr(idx, id);
+        auto * b = get_object_ptr(header().lastIndex, id);
+        
+        // swap with last
+        if (!info.trivially_relocatable) {
+            info.move_replace(a, b);
+        } else {
+            std::memcpy(a, b, info.size);
+        }
+
+        if (!info.trivially_destructible) {
+            info.destroy(b);
+        }
+    }
+
+    template<typename T>
+    void erase_object(uint32_t idx) noexcept {
+        erase_object(idx, typeId<T>());
+    }
+
+    void * get_object_ptr(uint32_t idx, TypeId id) noexcept {
+        const auto & info = TypeRegistry::info(id);
+        return reinterpret_cast<std::byte*>(_memory) + offset_of(id) + idx * align_value(info.size, info.align);
+    }
+
+    template<typename T>
+    T & get_object(uint32_t idx) noexcept {
+        return *std::launder(reinterpret_cast<T*>(reinterpret_cast<std::byte*>(_memory) + offset_of<T>() + idx * stride<T>()));
+    }
+
+    template<typename T>
+    const T & get_object(uint32_t idx) const noexcept {
+        return *std::launder(reinterpret_cast<const T*>(reinterpret_cast<const std::byte*>(_memory) + offset_of<T>() + idx * stride<T>()));
+    }
+
+    template<typename T>
+    void emplace_object(uint32_t idx, T && object) noexcept {
+        static_assert(alignof(T) <= alignof(std::max_align_t));
+
+        assert(idx < capacity());
+        auto * mem = reinterpret_cast<std::byte*>(_memory) + offset_of<T>() + idx * stride<T>();
+        new(mem) T(std::move(object));
+    }
+
+    template<typename T, typename... Args>
+    void emplace_object(uint32_t idx, Args &&... args) noexcept {
+        static_assert(alignof(T) <= alignof(std::max_align_t));
+
+        assert(idx < capacity());
+        auto * mem = reinterpret_cast<std::byte*>(_memory) + offset_of<T>() + idx * stride<T>();
+        new(mem) T(std::forward<Args>(args)...);
     }
 
 private:
@@ -173,7 +281,7 @@ public:
 
 private:
     Chunk::TypeInfo _typeInfo;
-    std::vector<std::unique_ptr<Chunk>> _chunks;
+    stl::vector<std::unique_ptr<Chunk>> _chunks;
 };
 
 }
