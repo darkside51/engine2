@@ -16,8 +16,9 @@
 
 namespace engine::ecs::memory {
 
+constexpr size_t kChunkSizeInBytes = 16u * 1024u; // 16kb
+
 class Chunk {
-    static constexpr size_t kChunkSizeInBytes = 16u * 1024u; // 16kb
     static constexpr uint32_t kUnknownOffset = 0xff'ff'ff'ffu; // uint32_t max
 
 public:
@@ -34,10 +35,9 @@ private:
 public:
     struct TypeInfo {
         stl::array<uint32_t, kMaxComponents> offsets;
-        Mask mask;
         uint32_t capacity;
 
-        TypeInfo(const Mask & m) : mask(m) {
+        TypeInfo(const Mask & m) {
             if (m.empty()) {
                 return;
             }
@@ -77,14 +77,8 @@ public:
     Chunk(const TypeInfo & info) :
         _memory{::operator new(kChunkSizeInBytes, std::align_val_t{alignof(std::max_align_t)})}, // static_assert(alignof(T) <= alignof(std::max_align_t))
         _ownsMemory(true)
-    {            
-        new(_memory) Header{info};
-    }
-
-    Chunk(void * memory, const TypeInfo & info) :
-        _memory{memory},
-        _ownsMemory(false)
-    {            
+    {        
+        // todo chunks must get memory from common pool and no use _ownsMemory flag!
         new(_memory) Header{info};
     }
 
@@ -118,12 +112,12 @@ public:
         return *std::launder(reinterpret_cast<Header*>(_memory));
     }
 
-    const Mask & mask() const noexcept {
-        return header().info.mask;
-    }
-
     uint32_t capacity() const noexcept {
         return header().info.capacity;
+    }
+
+    uint32_t count() const noexcept { // live objects count
+        return header().lastIndex + 1u;
     }
 
     uint32_t offset_of(TypeId id) const noexcept {
@@ -139,16 +133,15 @@ public:
     stl::span<T> array_of() noexcept {
         auto * mem = reinterpret_cast<std::byte*>(_memory) + offset_of<T>();
         T * m = start_lifetime_as_array_impl<T>(mem, capacity());
-        return { m, m + capacity() };
+        return { m, m + count() };
     }
 
     template<typename T>
     stl::span<const T> array_of() const noexcept {
         const auto * mem = reinterpret_cast<const std::byte*>(_memory) + offset_of<T>();
         const T * m = start_lifetime_as_array_impl<T>(mem, capacity());
-        return { m, m + capacity() };
+        return { m, m + count() };
     }
-
 
     template<typename T>
     stl::span<T> objects_array_of() noexcept {
@@ -157,7 +150,7 @@ public:
         // do not optimize access based on the original pointer type (std::byte* / void*)".
         auto * mem = reinterpret_cast<std::byte*>(_memory) + offset_of<T>();
         T * m = std::launder(reinterpret_cast<T*>(mem));
-        return { m, m + capacity() };
+        return { m, m + count() };
     }
 
     template<typename T>
@@ -167,7 +160,7 @@ public:
         // do not optimize access based on the original pointer type (std::byte* / void*)".
         const auto * mem = reinterpret_cast<const std::byte*>(_memory) + offset_of<T>();
         const T * m = std::launder(reinterpret_cast<const T*>(mem));
-        return { m, m + capacity() };
+        return { m, m + count() };
     }
 
     bool empty() const noexcept {
@@ -273,6 +266,19 @@ public:
 private:
     void * _memory = nullptr;
     bool _ownsMemory = false; // use it, or it must be false alltimes?
+};
+
+class ChunkBlocksPool {
+public:
+    static Chunk * getChunk(const Chunk::TypeInfo & info) noexcept {
+        // get memory block
+        // create chunk and return
+        return nullptr;
+    }
+
+    static void freeChunk(Chunk * chunk) noexcept {
+        // todo: return memory to pool
+    }
 };
 
 class ChunksArray { // use archetype instead!
