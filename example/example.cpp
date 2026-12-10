@@ -199,14 +199,14 @@ namespace example {
     bool ssaoBlur = true;
     bool showBboxes = false;
     DebugShow debugShow = DebugShow::eCommon;
-    float ssaoRadius = 0.22f;
-    float ssaoBias = 0.001f;
+    float ssaoRadius = 0.067f;
+    float ssaoBias = 0.002f;
     float ssaoRangeDepth = 10.0f;
     enum class SsaoRangeMethod : uint8_t {
         eSmoothstep = 0u,
         eClamp = 1u
     };
-    SsaoRangeMethod ssaoRangeMethod = SsaoRangeMethod::eClamp;
+    SsaoRangeMethod ssaoRangeMethod = SsaoRangeMethod::eSmoothstep;
 
     bool emissiveBlur = true;
     float emissiveBlurScale = 1.25f;
@@ -3204,9 +3204,9 @@ namespace example {
         rhi::SamplerValue nearestSampler{};
         nearestSampler.info.minFilter = engine::rhi::FilterMode::eNearest;
         nearestSampler.info.magFilter = engine::rhi::FilterMode::eNearest;
-        nearestSampler.info.addressModeU = rhi::SamplerAddressMode::eClamp_To_Border;
-        nearestSampler.info.addressModeV = rhi::SamplerAddressMode::eClamp_To_Border;
-        nearestSampler.info.addressModeW = rhi::SamplerAddressMode::eClamp_To_Border;
+        nearestSampler.info.addressModeU = rhi::SamplerAddressMode::eRepeat;
+        nearestSampler.info.addressModeV = rhi::SamplerAddressMode::eRepeat;
+        nearestSampler.info.addressModeW = rhi::SamplerAddressMode::eRepeat;
         _device->evaluateSampler(nearestSampler);
 
         rhi::SamplerValue linearSampler{};
@@ -3238,7 +3238,7 @@ namespace example {
 
         commandList->bindImage(0u, _gBufferAttachments[frameId].position, nearestSampler);
         commandList->bindImage(1u, _gBufferAttachments[frameId].normal, nearestSampler);
-        commandList->bindImage(2u, ssao.getNoiseImage(), rhi::SamplerValue{});
+        commandList->bindImage(2u, ssao.getNoiseImage(), nearestSampler);
         commandList->bindBuffer(3u, ssao.getKernelBuffer());
         commandList->pushConstants(engine::rhi::shaders::Stages::eVertex | engine::rhi::shaders::Stages::eFragment, 0u, sizeof(SsaoParams), &ssaoParams);
         commandList->drawIndexed(6u);

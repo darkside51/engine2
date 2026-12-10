@@ -15,7 +15,7 @@ namespace engine::graphics {
                 .format = format(),
                 .loadStoreOp = AttachmentLoadStoreOp{AttachmentLoadOp::eClear, AttachmentStoreOp::eStore},
                 .stencilLoadStoreOp = AttachmentLoadStoreOp{AttachmentLoadOp::eDont_Care, AttachmentStoreOp::eDont_Care},
-                .initialLayout = ImageLayout::eColor_Attachment_Optimal, // ImageLayout::eUndefined
+                .initialLayout = ImageLayout::eUndefined, //ImageLayout::eColor_Attachment_Optimal,
                 .finalLayout = ImageLayout::eShader_Read_Only_Optimal,
                 .samples = 1u
             }
