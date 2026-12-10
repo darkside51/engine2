@@ -19,7 +19,7 @@ namespace engine::vulkan {
 
         uint8_t i = 0u;
         for (auto & img : _images) {
-            img = rhi::runtime::sh_ptr<Image>::make(_device, imageInfo);
+            img = sh_ptr<Image>::make(_device, imageInfo);
             _imagesMemory[i++] = static_cast<std::byte*>(img->map());
         }
     }

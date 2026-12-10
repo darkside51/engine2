@@ -50,7 +50,7 @@ namespace engine::vulkan::runtime {
     }
 
     rhi::runtime::ImagePtr Rhi::createImage(rhi::runtime::Device & device, const rhi::ImageInfo & info) const noexcept {
-        return rhi::runtime::sh_ptr<Api::Image>::make(static_cast<Api::Device &>(device), info);
+        return sh_ptr<Api::Image>::make(static_cast<Api::Device &>(device), info);
         // return std::make_unique<Api::Image>(static_cast<Api::Device &>(*device), info);
     }
 
@@ -64,7 +64,7 @@ namespace engine::vulkan::runtime {
         stl::vector<rhi::FrameBufferAttachment> && attachemnts, 
         const rhi::runtime::RenderPass & renderPass) const noexcept {
 
-        return rhi::runtime::sh_ptr<Api::FrameBuffer>::make(static_cast<const Api::Device &>(device), 
+        return sh_ptr<Api::FrameBuffer>::make(static_cast<const Api::Device &>(device), 
             std::move(attachemnts), static_cast<RenderPass*>(renderPass)->vkRenderPass);
 
         // return std::make_unique<Api::FrameBuffer>(static_cast<const Api::Device &>(*device), 

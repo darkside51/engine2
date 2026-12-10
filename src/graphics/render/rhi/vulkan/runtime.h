@@ -4,8 +4,8 @@
 #include "instance.h"
 #include "buffer.h"
 #include "graphics/render/rhi/common/runtime.h"
-#include "graphics/render/rhi/common/shared_ref.h"
 
+#include "common/shared_ref.h"
 #include "allocators/pool_allocator_chain.h"
 #include "stl/span.h"
 #include "stl/vector.h"
@@ -101,7 +101,7 @@ namespace engine::vulkan::runtime {
     private:
         Api::Instance _instance;
 
-        using BufferComposition = rhi::runtime::sh_ptr<Api::Buffer>::DefaultValueCompositionWithDeleter<decltype([ptr = nullptr](void*){})>;
+        using BufferComposition = sh_ptr<Api::Buffer>::DefaultValueCompositionWithDeleter<decltype([ptr = nullptr](void*){})>;
         static constexpr uint32_t kBufferAlign = alignof(BufferComposition);
         static constexpr uint32_t kBufferPtrSize = sizeof(BufferComposition);
 

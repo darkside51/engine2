@@ -75,7 +75,15 @@ public:
 
 public:
     Chunk(const TypeInfo & info) :
-        _memory{::operator new(kChunkSizeInBytes, std::align_val_t{alignof(std::max_align_t)})} // static_assert(alignof(T) <= alignof(std::max_align_t))
+        _memory{::operator new(kChunkSizeInBytes, std::align_val_t{alignof(std::max_align_t)})}, // static_assert(alignof(T) <= alignof(std::max_align_t))
+        _ownsMemory(true)
+    {            
+        new(_memory) Header{info};
+    }
+
+    Chunk(void * memory, const TypeInfo & info) :
+        _memory{memory},
+        _ownsMemory(false)
     {            
         new(_memory) Header{info};
     }
@@ -96,7 +104,10 @@ public:
                 ++i;
             }
         }
-        ::operator delete(_memory, std::align_val_t{alignof(std::max_align_t)});
+
+        if (_ownsMemory) {
+            ::operator delete(_memory, std::align_val_t{alignof(std::max_align_t)});
+        }
     }
 
     const Header & header() const noexcept {
@@ -261,9 +272,10 @@ public:
 
 private:
     void * _memory = nullptr;
+    bool _ownsMemory = false; // use it, or it must be false alltimes?
 };
 
-class ChunksArray {
+class ChunksArray { // use archetype instead!
 public:
     ChunksArray(const Mask & m) : _typeInfo(m), _chunks{1u} {
         _chunks[0u] = std::make_unique<Chunk>(_typeInfo);

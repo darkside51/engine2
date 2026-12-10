@@ -7,32 +7,6 @@
 
 namespace engine {
 
-#if defined(__GNUC__) || defined(__clang__)
-    #define MAY_ALIAS __attribute__((may_alias))
-#else
-    #define MAY_ALIAS
-#endif
-
-template<typename T>
-using alias_type [[gnu::may_alias]] = T;
-
-template<typename T>
-struct MAY_ALIAS TypeWrapper {
-    T value;
-    operator T&() noexcept { return value; }
-    operator const T&() const noexcept { return value; }
-    T* operator->() noexcept { return &value; }
-};
-
-//typedef uint16_t MAY_ALIAS alias_uint16_t;
-
-// alias example
-// uint32_t x = 0x12345678;    
-// Without `may_alias`, this would cause UB when compiled with `-O2`.
-// alias_uint16_t* ptr = reinterpret_cast<alias_uint16_t*>(&x);
-// ptr[0] = 0xFFFF;
-
-
 template<typename T>
 T* start_lifetime_as_impl(void* p) noexcept {
 #if defined(__cpp_lib_start_lifetime_as) && __cpp_lib_start_lifetime_as >= 202207L

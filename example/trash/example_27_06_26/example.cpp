@@ -1379,14 +1379,14 @@ namespace example {
         ////////////////////////////
         // auto ppp = std::shared_ptr<int>(new int{10}, [](int *a){});
         // struct D{
-        //     void _(engine::rhi::runtime::sh_ptr2<int, D> *) {}
+        //     void _(engine::sh_ptr2<int, D> *) {}
         // };
 
         auto const sss = sizeof(std::function<void(void * ptr)>);
         auto const sss1 = sizeof(void(*)(void * ptr));
         auto const sss2 = sizeof(std::shared_ptr<int>);
-        auto const sss3 = sizeof(engine::rhi::runtime::sh_ptr<int>);
-        // auto const sss4 = sizeof(engine::rhi::runtime::sh_ptr2<int, D>);
+        auto const sss3 = sizeof(engine::sh_ptr<int>);
+        // auto const sss4 = sizeof(engine::sh_ptr2<int, D>);
 
         // using NodesAllocator = allocators::PoolAllocatorChain<sizeof(engine::scene::Node), alignof(engine::scene::Node), false>;
         // NodesAllocator nodesAllocator(512u, 64u);
@@ -1660,7 +1660,7 @@ namespace example {
                 // };
 
                 //static 
-                // auto imageHandlerPtr = engine::rhi::runtime::sh_ptr<engine::graphics::ImageHandler>::make(textureManager->getDefaultImage());
+                // auto imageHandlerPtr = engine::sh_ptr<engine::graphics::ImageHandler>::make(textureManager->getDefaultImage());
 
                 const auto & [imageHandler, isNew] = textureManager->addImage("asyncTest");
 

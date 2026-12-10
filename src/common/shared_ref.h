@@ -5,9 +5,8 @@
 #include <atomic>
 #include <cstdint>
 #include <cstddef>
-// #include <functional>
 
-namespace engine::rhi::runtime {
+namespace engine {
     
     struct DeleterBase {
         void operator()(void* ptr) {
@@ -30,7 +29,6 @@ namespace engine::rhi::runtime {
     class sh_ptr {
     public:
         // using Deleter = void(*)(void * ptr);
-        // using Deleter = std::function<void(void * ptr)>;
         
         using counter_type = std::atomic<uint32_t>;
 

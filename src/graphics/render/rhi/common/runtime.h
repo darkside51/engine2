@@ -7,8 +7,8 @@
 #include "surface.h"
 #include "swapchain.h"
 #include "types.h"
-#include "shared_ref.h"
 
+#include "common/shared_ref.h"
 #include "stl/span.h"
 #include "stl/vector.h"
 
@@ -17,6 +17,11 @@
 #include <memory>
 #include <string_view>
 #include <utility>
+
+namespace engine {
+    template <typename T>
+    class sh_ptr;
+}
 
 namespace engine::rhi {
 struct GraphicsPipelineStatesInfo;
@@ -30,9 +35,6 @@ using Semaphore = void*;
 using Event = void*;
 class CommandPool;
 class CommandList;
-
-template <typename T>
-class sh_ptr;
 
 class Instance {
 public:
