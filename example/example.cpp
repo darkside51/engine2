@@ -2018,10 +2018,16 @@ namespace example {
                 h.health += 123u;
             });
 
+            archetype.pass<C1>([](auto & h) noexcept {
+                h.health += 123u;
+            });
+
             archetype.mark_remove(eidx1);
             archetype.flush_removals();
+
+            const auto eidx3 = archetype.add_entity(e2);
         
-            LOG_I("h1 = %u", h0.health);
+            LOG_I("h1 = %u (%d ; %d)", h0.health, eidx2, eidx3);
         }
         /////////////////
         const auto mask = engine::ecs::createMask<int, double, char>();

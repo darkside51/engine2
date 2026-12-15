@@ -29,6 +29,14 @@ public:
         uint32_t idx = 0u;  // index of object
     };
 
+    struct RemoveOp {
+        Entity removed{};
+        Entity updated{};
+        uint32_t idx = 0xff'ff'ff'ffu;// == idx
+        
+        bool moved() const noexcept { return idx != 0xff'ff'ff'ffu; }
+    };
+
     Archetype(memory::ChunkPool & chunksPool, Mask mask) : _mask(mask), _typeInfo(mask), _chunksPool(chunksPool) {}
     ~Archetype();
 
@@ -58,9 +66,7 @@ public:
     template <typename... Ts, typename F>
     void pass(F && f) noexcept {
         for (auto & chunk : _chunks) {
-            const uint32_t n = chunk.count();
-            
-            [&](auto... spans) {
+            [n = chunk.count(), &f](auto... spans) noexcept {
                 for (uint32_t i = 0u; i < n; ++i) {
                     f(spans[i]...);
                 }
@@ -83,7 +89,7 @@ public:
     }
 
     uint32_t add_entity(Entity entity);
-    bool remove_entity(uint32_t idx) noexcept;
+    RemoveOp remove_entity(uint32_t idx) noexcept;
 
     EntityPlace entity_place(uint32_t idx) const noexcept {
         assert(_typeInfo.capacity > 0u);

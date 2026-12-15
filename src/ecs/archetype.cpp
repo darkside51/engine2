@@ -25,19 +25,25 @@ uint32_t Archetype::add_entity(Entity entity) {
     return result;
 }
 
-bool Archetype::remove_entity(uint32_t idx) noexcept {
+Archetype::RemoveOp Archetype::remove_entity(uint32_t idx) noexcept {
     if (_entities.empty() || idx >= _entities.size()) {
-        return false;
+        return {};
     }
 
     const uint32_t last = _entities.size() - 1u;
     const auto dst = entity_place(idx);
     const auto src = entity_place(last);
 
-    const bool moved = idx != last;
-    if (moved) {
+    Archetype::RemoveOp result {
+        .removed = _entities[idx]
+    };
+
+    if (idx != last) {
         _chunks[dst.chunkIdx].move_into(dst.idx, _chunks[src.chunkIdx], src.idx);
         _entities[idx] = _entities[last];
+
+        result.updated = _entities[idx];
+        result.idx = idx;
     }
 
     _chunks[src.chunkIdx].pop_back();
@@ -48,7 +54,7 @@ bool Archetype::remove_entity(uint32_t idx) noexcept {
         _chunksPool.returnChunk(_chunks.back());
         _chunks.pop_back();
     }
-    return moved;
+    return result;
 }
 
 }
