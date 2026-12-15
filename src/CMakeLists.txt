@@ -108,7 +108,8 @@ set(
 	math
 
 	network
-	
+	physics
+
 	stl
 
 	threads
