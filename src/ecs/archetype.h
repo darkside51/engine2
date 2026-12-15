@@ -4,6 +4,7 @@
 #include "mask.h"
 #include "types.h"
 
+#include "stl/algorithm.h"
 #include "stl/array.h"
 #include "stl/vector.h"
 
@@ -12,20 +13,24 @@
 
 namespace engine::ecs {
 
+namespace memory {
+    class ChunkPool;
+}
+
 class Archetype {
+    struct TypeDescriptor {
+        uint32_t offset = 0u; // offset in chunk
+        uint32_t stride = 0u; // align_value(size, align)
+    };
+
 public:
     struct EntityPlace {
         uint32_t chunkIdx = 0u; // index of chunk
         uint32_t idx = 0u;  // index of object
     };
 
-    Archetype(Mask mask) : _mask(mask), _typeInfo(mask) {}
-    ~Archetype() {
-        for (auto * c: _chunks) {
-            ChunkBlocksPool::freeChunk(c);
-        }
-        _chunks.clear();
-    }
+    Archetype(memory::ChunkPool & chunksPool, Mask mask) : _mask(mask), _typeInfo(mask), _chunksPool(chunksPool) {}
+    ~Archetype();
 
     const Mask & mask() const noexcept { return _mask; }
 
@@ -37,17 +42,29 @@ public:
     void * component(TypeId id, uint32_t idx) noexcept {
         const auto chunkIdx = idx / _typeInfo.capacity;
         const auto entityIdx = idx % _typeInfo.capacity;
-        return _chunks[chunkIdx]->get_object_ptr(entityIdx, id);
+        return _chunks[chunkIdx].get_object_ptr(entityIdx, id);
     }
 
-    template<typename T, typename F>
-    void pass(F && f) noexcept {
-        auto items_view = _chunks 
-            | std::views::transform([](memory::Chunk * c) { return c->objects_array_of<T>(); }) // Chunk* -> span<T>
-            | std::views::join; // merge all spans to one
+    template<typename T>
+    T & component(uint32_t idx) noexcept {
+        return *static_cast<T*>(component(typeId<T>(), idx));
+    }
 
-        for (T & item : items_view) {
-            f(item);
+    template<typename T>
+    const T & component(uint32_t idx) const noexcept {
+        return *static_cast<const T*>(component(typeId<T>(), idx));
+    }
+
+    template <typename... Ts, typename F>
+    void pass(F && f) noexcept {
+        for (auto & chunk : _chunks) {
+            const uint32_t n = chunk.count();
+            
+            [&](auto... spans) {
+                for (uint32_t i = 0u; i < n; ++i) {
+                    f(spans[i]...);
+                }
+            }(chunk.template array_of<Ts>()...);
         }
     }
 
@@ -57,38 +74,16 @@ public:
 
     template<typename T>
     stl::span<T> objects_array_of(uint32_t chunkIdx) noexcept {
-        return _chunks[chunkIdx]->objects_array_of<T>();
+        return _chunks[chunkIdx].objects_array_of<T>();
     }
 
     template<typename T>
     stl::span<const T> objects_array_of(uint32_t chunkIdx) const noexcept {
-        return _chunks[chunkIdx]->objects_array_of<T>();
+        return _chunks[chunkIdx].objects_array_of<T>();
     }
 
-    uint32_t add_entity(Entity entity) {
-        auto const result = _entities.size();
-        if (result >= _typeInfo.capacity) {
-            _chunks.emplace_back(memory::ChunkBlocksPool::getChunk(_typeInfo));
-        }
-        _entities.push_back(entity);
-        return result;
-    }
-
-    bool remove_entity(uint32_t idx) noexcept {
-        const uint32_t last = _entities.size() - 1u;
-        const bool moved = idx != last;
-        const auto place = entity_place(idx);
-        auto * chunk = _chunks[place.chunkIdx];
-        chunk->erase(place.idx);
-        // do not remove chunks now, need use migrate process
-
-        if (moved) {
-            _entities[idx] = _entities[last];
-        }
-
-        _entities.pop_back();
-        return moved;
-    }
+    uint32_t add_entity(Entity entity);
+    bool remove_entity(uint32_t idx) noexcept;
 
     EntityPlace entity_place(uint32_t idx) const noexcept {
         assert(_typeInfo.capacity > 0u);
@@ -98,11 +93,34 @@ public:
         };
     }
 
+    void mark_remove(uint32_t idx) noexcept {
+        _pendingToRemove.push_back(idx);
+    }
+
+    void flush_removals() noexcept {
+        if (_pendingToRemove.empty()) {
+            return;
+        }
+
+        // descending: in this case, the global tail will never end up in an unprocessed state
+        stl::sort(_pendingToRemove.begin(), _pendingToRemove.end(), std::greater<uint32_t>{});
+        _pendingToRemove.erase(stl::unique(_pendingToRemove.begin(), _pendingToRemove.end()), _pendingToRemove.end());
+
+        for (uint32_t idx : _pendingToRemove) {
+            if (idx < _entities.size()) {
+                remove_entity(idx);
+            }
+        }
+        _pendingToRemove.clear();
+    }
+
 private:
     Mask _mask;
     memory::Chunk::TypeInfo _typeInfo;
-    stl::vector<memory::Chunk*> _chunks;
+    stl::vector<memory::Chunk> _chunks;
     stl::vector<Entity> _entities;
+    stl::vector<uint32_t> _pendingToRemove; // _entities indices
+    memory::ChunkPool & _chunksPool;
 };
 
 }

@@ -31,6 +31,14 @@ inline constexpr struct {
     }
 } stable_sort;
 
+
+inline constexpr struct {
+    template <typename... Args>
+    constexpr decltype(auto) operator()(Args &&... args) const {
+        return eastl::unique(std::forward<Args>(args)...);
+    }
+} unique;
+
 inline constexpr struct {
     template <typename ForwardIterator>
     bool operator()(ForwardIterator first, ForwardIterator last) const {

@@ -66,7 +66,9 @@
 
 #include "graphics/ui/utils/texture_viewer.h"
 
+#include "ecs/archetype.h"
 #include "ecs/chunk.h"
+#include "ecs/global.h"
 #include "ecs/mask.h"
 #include "ecs/meta.h"
 
@@ -1934,13 +1936,13 @@ namespace example {
         engine::ecs::TypeRegistry::register_types<uint16_t, double, uint8_t>();
 
         struct C0 {
-            engine::vec3f p;
+            engine::vec3f p = {};
         };
         struct C1 {
-            uint16_t health;
+            uint16_t health = 0u;
         };
         struct C2 {
-            engine::vec3f v;
+            engine::vec3f v = {};
         };
 
         engine::ecs::TypeRegistry::register_types<C0, C1, C2>();
@@ -1953,11 +1955,11 @@ namespace example {
             chunk.offset_of<C0>(), chunk.offset_of<C2>()
         );
 
-        chunk.array_of<C0>()[3u] = {.p = {1.0f, 0.0f, 23.5f}};
-        chunk.array_of<C0>()[4u] = {.p = {4.0f, 2.0f, 777.5f}};
-        chunk.array_of<C0>()[5u] = {.p = {1.0f, 3.0f, 23.5f}};
+        chunk.memory_array_of<C0>()[3u] = {.p = {1.0f, 0.0f, 23.5f}};
+        chunk.memory_array_of<C0>()[4u] = {.p = {4.0f, 2.0f, 777.5f}};
+        chunk.memory_array_of<C0>()[5u] = {.p = {1.0f, 3.0f, 23.5f}};
 
-        const engine::vec3f & v0 = chunk.array_of<C0>()[4u].p;
+        const engine::vec3f & v0 = chunk.memory_array_of<C0>()[4u].p;
         LOG_I("v = {%f, %f, %f}", v0.x, v0.y, v0.z);
 
         chunk.enlarge(2u);
@@ -1979,6 +1981,49 @@ namespace example {
             engine::ecs::TypeRegistry::info<uint16_t>().size
         );
 
+        /////////////////
+        {
+            using namespace engine::ecs;
+            memory::ChunkPool pool;
+            Archetype archetype{pool, engine::ecs::Mask::from_types<C0, C1, C2>()};
+
+            Entity e0{
+                .index = 0u,
+                .generation = 0u
+            };
+            Entity e1{
+                .index = 1u,
+                .generation = 0u
+            };
+            Entity e2{
+                .index = 2u,
+                .generation = 0u
+            };
+
+            const auto eidx0 = archetype.add_entity(e0);
+            const auto eidx1 = archetype.add_entity(e1);
+            const auto eidx2 = archetype.add_entity(e2);
+
+            auto & p0 = archetype.component<C0>(eidx0);
+            auto & v0 = archetype.component<C2>(eidx0);
+            const auto & h0 = archetype.component<C1>(eidx0);
+            p0.p = {0.0f, 0.0f, 0.0f};
+            v0.v = {10.0f, 0.0f, 0.0f};
+
+            archetype.pass<C0, C2>([](auto & p, auto & v) noexcept {
+                p.p += v.v * 0.016f;
+            });
+
+            archetype.pass<C1>([](auto & h) noexcept {
+                h.health += 123u;
+            });
+
+            archetype.mark_remove(eidx1);
+            archetype.flush_removals();
+        
+            LOG_I("h1 = %u", h0.health);
+        }
+        /////////////////
         const auto mask = engine::ecs::createMask<int, double, char>();
         const auto mask2 = engine::ecs::createMask<double, char>();
     }
