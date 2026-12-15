@@ -46,7 +46,7 @@
 
 #include "engine/src/graphics/utils/image_processing.h"
 
-#include "engine/src/network/network_service_curl.h"
+#include "engine/src/network/network.h"
 
 #include "engine/src/stl/helper.h"
 
@@ -226,7 +226,7 @@ namespace example {
     bool lightDirty = true;
     float saturation = 1.0f;
 
-    engine::network::CurlNetworkService curlNetworkService;
+    engine::network::HttpNetworkService curlNetworkService;
 
     struct MapPolygonGeometry {
         engine::rhi::runtime::BufferPtr positions;
