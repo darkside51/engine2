@@ -367,6 +367,29 @@ set(
 )
 message("bc7enc library end")
 
+#JoltPhysics
+message("JoltPhysics library begin")
+
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)        # ensure static library build
+set(TARGET_UNIT_TESTS OFF CACHE BOOL "" FORCE)        # disable unit tests
+set(TARGET_HELLO_WORLD OFF CACHE BOOL "" FORCE)       # disable HelloWorld
+set(TARGET_PERFORMANCE_TEST OFF CACHE BOOL "" FORCE)  # disable benchmarks
+set(TARGET_SAMPLES OFF CACHE BOOL "" FORCE)           # disable samples (require Vulkan SDK)
+set(TARGET_VIEWER OFF CACHE BOOL "" FORCE)            # disable viewer
+
+# useful engine options (optional):
+set(CPP_RTTI_ENABLED OFF CACHE BOOL "" FORCE)         # enable if your project uses RTTI (dynamic_cast/typeid)
+set(CPP_EXCEPTIONS_ENABLED OFF CACHE BOOL "" FORCE)   # exceptions are disabled by default in Jolt
+set(USE_STATIC_MSVC_RUNTIME_LIBRARY OFF CACHE BOOL "" FORCE) # OFF = /MD (CMake default), ON = /MT
+
+add_3rdparty_project(${CMAKE_CURRENT_SOURCE_DIR}/../3rd_party/JoltPhysics/Build ${CMAKE_BINARY_DIR}/3rd_party/JoltPhysics)
+target_include_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../3rd_party/JoltPhysics/Jolt)
+set(
+	USED_FRAMEWORKS ${USED_FRAMEWORKS}
+	Jolt
+)
+message("JoltPhysics library end")
+
 # stb_image (fallback-декодер JPEG/PNG, чтобы не тянуть libjpeg/libpng для sail)
 target_include_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../3rd_party/stb)
 
