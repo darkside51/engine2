@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common/type_id.h"
+#include "core/system.h"
 #include "stl/array.h"
 
 #include <cassert>
@@ -37,5 +38,7 @@ struct Entity {
 
     bool operator== (const Entity &) const = default;
 };
+
+constexpr auto kChunkMemoryAlign = std::max(kCachelineSize, static_cast<uint32_t>(alignof(std::max_align_t)));
 
 }

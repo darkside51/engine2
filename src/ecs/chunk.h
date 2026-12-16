@@ -57,7 +57,8 @@ public:
                 for (uint16_t i = 0u; i < kMaxComponents; ++i) {
                     if (m.check(i)) {
                         const auto & meta = TypeRegistry::info(i);
-                        offset = align_value(offset, meta.align);
+                        const auto align = std::max(meta.align, kChunkMemoryAlign);
+                        offset = align_value(offset, align);
                         offsets[i] = static_cast<uint32_t>(offset);
                         offset += align_value(meta.size, meta.align) * capacity;
                     } else {
@@ -74,25 +75,14 @@ public:
     };
 
 public:
-    Chunk(const TypeInfo & info) :
-        _memory{::operator new(kChunkSizeInBytes, std::align_val_t{alignof(std::max_align_t)})}, // static_assert(alignof(T) <= alignof(std::max_align_t))
-        _ownsMemory(true)
-    {        
-        // todo chunks must get memory from common pool and no use _ownsMemory flag!
-        new(_memory) Header{info};
-    }
-
     Chunk() = default;
-
     Chunk(void * memory, const TypeInfo & info) :
-        _memory{memory}, // static_assert(alignof(T) <= alignof(std::max_align_t))
-        _ownsMemory(false)
+        _memory{memory} // static_assert(alignof(T) <= alignof(std::max_align_t))
     {        
         new(_memory) Header{info};
     }
 
-    Chunk(Chunk && other) noexcept : _memory(other._memory), _ownsMemory(other._ownsMemory) {
-        other._ownsMemory = false;
+    Chunk(Chunk && other) noexcept : _memory(other._memory) {
         other._memory = nullptr;
     }
 
@@ -101,8 +91,6 @@ public:
             release();
 
             _memory = other._memory;
-            _ownsMemory = other._ownsMemory;
-            other._ownsMemory = false;
             other._memory = nullptr;
         }
         return *this;
@@ -347,38 +335,11 @@ public:
             }
         }
 
-        if (_ownsMemory) {
-            ::operator delete(_memory, std::align_val_t{alignof(std::max_align_t)});
-        }
-
-        _ownsMemory = false;
         _memory = nullptr;
     }
 
 private:
     void * _memory = nullptr;
-    bool _ownsMemory = false; // use it, or it must be false alltimes?
-};
-
-class ChunksArray { // use archetype instead!
-public:
-    ChunksArray(const Mask & m) : _typeInfo(m), _chunks{1u} {
-        _chunks[0u] = {_typeInfo};
-    }
-
-    const Chunk & operator[](uint16_t i) const noexcept {
-        assert(i < _chunks.size());
-        return _chunks[i];
-    }
-
-    Chunk & operator[](uint16_t i) noexcept {
-        assert(i < _chunks.size());
-        return _chunks[i];
-    }
-
-private:
-    Chunk::TypeInfo _typeInfo;
-    stl::vector<Chunk> _chunks;
 };
 
 }

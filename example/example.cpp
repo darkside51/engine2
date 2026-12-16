@@ -1951,40 +1951,40 @@ namespace example {
         };
 
         engine::ecs::TypeRegistry::register_types<C0, C1, C2>();
-        engine::ecs::memory::ChunksArray chunks{engine::ecs::Mask::from_types<C0, C1, C2>()};
-        auto & chunk = chunks[0u];
+        // engine::ecs::memory::ChunksArray chunks{engine::ecs::Mask::from_types<C0, C1, C2>()};
+        // auto & chunk = chunks[0u];
 
-        LOG_I(
-            "ecs chunk capacity: %u / %u / offsets: C0 = %u, C2 = %u", 
-            chunk.capacity(), chunk.header().lastIndex, 
-            chunk.offset_of<C0>(), chunk.offset_of<C2>()
-        );
+        // LOG_I(
+        //     "ecs chunk capacity: %u / %u / offsets: C0 = %u, C2 = %u", 
+        //     chunk.capacity(), chunk.header().lastIndex, 
+        //     chunk.offset_of<C0>(), chunk.offset_of<C2>()
+        // );
 
-        chunk.memory_array_of<C0>()[3u] = {1.0f, 0.0f, 23.5f};
-        chunk.memory_array_of<C0>()[4u] = {4.0f, 2.0f, 777.5f};
-        chunk.memory_array_of<C0>()[5u] = {1.0f, 3.0f, 23.5f};
+        // chunk.memory_array_of<C0>()[3u] = {1.0f, 0.0f, 23.5f};
+        // chunk.memory_array_of<C0>()[4u] = {4.0f, 2.0f, 777.5f};
+        // chunk.memory_array_of<C0>()[5u] = {1.0f, 3.0f, 23.5f};
 
-        const engine::vec3f & v0 = chunk.memory_array_of<C0>()[4u].p;
-        LOG_I("v = {%f, %f, %f}", v0.x, v0.y, v0.z);
+        // const engine::vec3f & v0 = chunk.memory_array_of<C0>()[4u].p;
+        // LOG_I("v = {%f, %f, %f}", v0.x, v0.y, v0.z);
 
-        chunk.enlarge(2u);
-        chunk.emplace_object(0u, C1{100u});
-        chunk.emplace_object(1u, C1{128u});
+        // chunk.enlarge(2u);
+        // chunk.emplace_object(0u, C1{100u});
+        // chunk.emplace_object(1u, C1{128u});
 
-        //chunk.erase(0u);
-        // chunk.erase_object<C1>(0u);
+        // //chunk.erase(0u);
+        // // chunk.erase_object<C1>(0u);
 
-        LOG_I("v1 = %u", chunk.array_of<C1>()[0u].health);
+        // LOG_I("v1 = %u", chunk.array_of<C1>()[0u].health);
 
-        LOG_I(
-            "types meta test:\n%d, %d, %d\n%d, %d, %d", 
-            engine::ecs::TypeRegistry::info(0u).size, 
-            engine::ecs::TypeRegistry::info(1u).size, 
-            engine::ecs::TypeRegistry::info(2u).size,
-            engine::ecs::TypeRegistry::info<char>().size, 
-            engine::ecs::TypeRegistry::info<double>().size, 
-            engine::ecs::TypeRegistry::info<uint16_t>().size
-        );
+        // LOG_I(
+        //     "types meta test:\n%d, %d, %d\n%d, %d, %d", 
+        //     engine::ecs::TypeRegistry::info(0u).size, 
+        //     engine::ecs::TypeRegistry::info(1u).size, 
+        //     engine::ecs::TypeRegistry::info(2u).size,
+        //     engine::ecs::TypeRegistry::info<char>().size, 
+        //     engine::ecs::TypeRegistry::info<double>().size, 
+        //     engine::ecs::TypeRegistry::info<uint16_t>().size
+        // );
 
         /////////////////
         // {

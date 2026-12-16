@@ -26,7 +26,7 @@ public:
     ChunkPool(size_t poolCapacity, size_t poolsCount) : allocator{poolCapacity, poolsCount} {}
 
 private:
-    using ChunksAllocator = allocators::PoolAllocatorChain<kChunkSizeInBytes, alignof(std::max_align_t), false, false>;
+    using ChunksAllocator = allocators::PoolAllocatorChain<kChunkSizeInBytes, kChunkMemoryAlign, false, false>;
     ChunksAllocator allocator{1024u, 16u}; // 16 pools fo 1024 chunks: 256Mb max (default)
 };
 
