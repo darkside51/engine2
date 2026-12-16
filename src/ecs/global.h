@@ -22,39 +22,58 @@ public:
     Chunk getChunk(const Chunk::TypeInfo & info) noexcept;
     void returnChunk(Chunk & chunk) noexcept;
 
+    ChunkPool() = default;
+    ChunkPool(size_t poolCapacity, size_t poolsCount) : allocator{poolCapacity, poolsCount} {}
+
 private:
     using ChunksAllocator = allocators::PoolAllocatorChain<kChunkSizeInBytes, alignof(std::max_align_t), false, false>;
-    ChunksAllocator allocator{1024u, 16u}; // 16 pools fo 1024 chunks: 256Mb max
+    ChunksAllocator allocator{1024u, 16u}; // 16 pools fo 1024 chunks: 256Mb max (default)
 };
 
 }
 
 class World {
 public:
+    struct EntityLocation {
+        Archetype * archetype = nullptr;
+        uint32_t index = 0u;
+    };
+
     Entity createEntity();
     void destroyEntity(Entity e) noexcept;
 
-    template<typename T, typename...Args>
-    void addComponents(Entity e, Args &&... args) {
+    Archetype * archetype(const Mask & m) const noexcept {
+        if (auto it = _archetypes.find(m); it != _archetypes.end()) {
+            return it->second.get();
+        }
+
+        return nullptr;
+    }
+
+    template<typename...Args>
+    Archetype * archetype() const noexcept {
+        return archetype(Mask::from_types<Args...>());
+    }
+
+    template<typename...Args>
+    EntityLocation setComponents(Entity e) {
         auto & location = _entityStorage.entities[e.index];
         Mask m{};
         Archetype * archetype0 = location.archetype;
         if (archetype0 != nullptr) {
-            m = archetype0->mask;
+            m = archetype0->mask();
         }
         m.append<Args...>();
 
-        Archetype * archetype1 = nullptr;
-        if (auto it = _archetypes.find(m); it != _archetypes.end()) {
-            archetype1 = it->second.get();
-        } else {
-            auto [it2, success] = _archetypes.emplace(m, std::make_unique<Archetype>());
+        Archetype * archetype1 = archetype(m);
+        if (archetype1 == nullptr) {
+            auto [it2, success] = _archetypes.emplace(m, std::make_unique<Archetype>(_chunkPool, m));
             assert(success);
             archetype1 = it2->second.get();
         }
 
         if (archetype0 == archetype1) {
-            return;
+            return location;
         }
 
         if (archetype0 != nullptr) {
@@ -64,17 +83,76 @@ public:
 
         location.index = archetype1->add_entity(e);
         location.archetype = archetype1;
+        return location;
+    }
+
+    template<typename... Args>
+    EntityLocation setComponents(Entity e, Args &&... args) {
+        const auto & location = setComponents<std::remove_cvref_t<Args>...>(e);
+
+        auto assign = [](auto & c, auto && v) noexcept {
+            c = std::forward<decltype(v)>(v);
+        };
+
+        (assign(
+            location.archetype->template component<std::remove_cvref_t<Args>>(location.index), 
+            std::forward<Args>(args)
+        ), ...);
+
+        return location;
+    }
+
+    template<typename...Args>
+    EntityLocation removeComponents(Entity e) {
+        auto & location = _entityStorage.entities[e.index];
+        
+        Archetype * archetype0 = location.archetype;
+        if (archetype0 == nullptr) {
+            return location;
+        }
+
+        Mask m = archetype0->mask();
+        m.substract<Args...>();
+
+        if (m.empty()) {
+            archetype0->mark_remove(location.index);
+            _pendingArchetypes.insert(archetype0);
+
+            location = {}; // archetype = nullptr, index = 0u
+            return location;
+        }
+
+        Archetype * archetype1 = archetype(m);
+        if (archetype1 == nullptr) {
+            auto [it2, success] = _archetypes.emplace(m, std::make_unique<Archetype>(_chunkPool, m));
+            assert(success);
+            archetype1 = it2->second.get();
+        }
+
+        if (archetype0 == archetype1) {
+            return location;
+        }
+
+        if (archetype0 != nullptr) {
+            archetype0->mark_remove(location.index);
+            _pendingArchetypes.insert(archetype0);
+        }
+
+        location.index = archetype1->add_entity(e);
+        location.archetype = archetype1;
+        return location;
+    }
+
+    template<typename T>
+    const T & component(Entity e) noexcept {
+        auto & location = _entityStorage.entities[e.index];
+        return location.archetype->component<T>(location.index);
     }
 
     void flush() noexcept; // at the end of frame, on ecs thread
 
 private:
     static constexpr uint32_t kErrorIndex = 0xff'ff'ff'ffu;
-
-    struct EntityLocation {
-        Archetype * archetype = nullptr;
-        uint32_t index = 0u;
-    };
 
     struct EntityStorage {
         stl::vector<EntityLocation> entities;

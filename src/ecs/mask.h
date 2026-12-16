@@ -62,9 +62,20 @@ struct Mask {
         }
     }
 
+    void substract(const Mask & other) noexcept {
+        for (uint16_t i = 0u; i < bits.size(); ++i) {
+            bits[i] &= ~other.bits[i];
+        }
+    }
+
     template<typename... Args>
     void append() noexcept {
         (set<Args>(), ...);
+    }
+
+    template<typename... Args>
+    void substract() noexcept {
+        (reset<Args>(), ...);
     }
 
     bool empty() const noexcept { 

@@ -1937,12 +1937,17 @@ namespace example {
 
         struct C0 {
             engine::vec3f p = {};
+            C0(const engine::vec3f & p) : p(p) {}
+            C0(float x, float y, float z) : p(x, y, z) {}
         };
         struct C1 {
             uint16_t health = 0u;
+            C1(uint16_t h) : health(h) {}
         };
         struct C2 {
             engine::vec3f v = {};
+            C2(const engine::vec3f & v) : v(v) {}
+            C2(float x, float y, float z) : v(x, y, z) {}
         };
 
         engine::ecs::TypeRegistry::register_types<C0, C1, C2>();
@@ -1955,9 +1960,9 @@ namespace example {
             chunk.offset_of<C0>(), chunk.offset_of<C2>()
         );
 
-        chunk.memory_array_of<C0>()[3u] = {.p = {1.0f, 0.0f, 23.5f}};
-        chunk.memory_array_of<C0>()[4u] = {.p = {4.0f, 2.0f, 777.5f}};
-        chunk.memory_array_of<C0>()[5u] = {.p = {1.0f, 3.0f, 23.5f}};
+        chunk.memory_array_of<C0>()[3u] = {1.0f, 0.0f, 23.5f};
+        chunk.memory_array_of<C0>()[4u] = {4.0f, 2.0f, 777.5f};
+        chunk.memory_array_of<C0>()[5u] = {1.0f, 3.0f, 23.5f};
 
         const engine::vec3f & v0 = chunk.memory_array_of<C0>()[4u].p;
         LOG_I("v = {%f, %f, %f}", v0.x, v0.y, v0.z);
@@ -1982,56 +1987,84 @@ namespace example {
         );
 
         /////////////////
+        // {
+        //     using namespace engine::ecs;
+        //     memory::ChunkPool pool;
+        //     Archetype archetype{pool, engine::ecs::Mask::from_types<C0, C1, C2>()};
+
+        //     Entity e0{
+        //         .index = 0u,
+        //         .generation = 0u
+        //     };
+        //     Entity e1{
+        //         .index = 1u,
+        //         .generation = 0u
+        //     };
+        //     Entity e2{
+        //         .index = 2u,
+        //         .generation = 0u
+        //     };
+
+        //     const auto eidx0 = archetype.add_entity(e0);
+        //     const auto eidx1 = archetype.add_entity(e1);
+        //     const auto eidx2 = archetype.add_entity(e2);
+
+        //     auto & p0 = archetype.component<C0>(eidx0);
+        //     auto & v0 = archetype.component<C2>(eidx0);
+        //     const auto & h0 = archetype.component<C1>(eidx0);
+        //     p0.p = {0.0f, 0.0f, 0.0f};
+        //     v0.v = {10.0f, 0.0f, 0.0f};
+
+        //     archetype.pass<C0, C2>([](auto & p, auto & v) noexcept {
+        //         p.p += v.v * 0.016f;
+        //     });
+
+        //     archetype.pass<C1>([](auto & h) noexcept {
+        //         h.health += 123u;
+        //     });
+
+        //     archetype.pass<C1>([](auto & h) noexcept {
+        //         h.health += 123u;
+        //     });
+
+        //     archetype.mark_remove(eidx1);
+        //     //archetype.flush_removals();
+
+        //     const auto eidx3 = archetype.add_entity(e2);
+        
+        //     LOG_I("h1 = %u (%d ; %d)", h0.health, eidx2, eidx3);
+        // }
+        // /////////////////
+        // const auto mask = engine::ecs::createMask<int, double, char>();
+        // const auto mask2 = engine::ecs::createMask<double, char>();
+
         {
             using namespace engine::ecs;
-            memory::ChunkPool pool;
-            Archetype archetype{pool, engine::ecs::Mask::from_types<C0, C1, C2>()};
+            World world;
+            auto e0 = world.createEntity();
+            auto e1 = world.createEntity();
 
-            Entity e0{
-                .index = 0u,
-                .generation = 0u
-            };
-            Entity e1{
-                .index = 1u,
-                .generation = 0u
-            };
-            Entity e2{
-                .index = 2u,
-                .generation = 0u
-            };
+            const auto & l0 = world.setComponents(e0, C0{0.0f, 0.0f, 0.0f}, C1{123u}, C2{10.0f, 0.0f, 0.0f});
+            const auto & l1 = world.setComponents(e1, C0{0.0f, 0.0f, 0.0f}, C2{1.0f, 0.0f, 0.0f});
 
-            const auto eidx0 = archetype.add_entity(e0);
-            const auto eidx1 = archetype.add_entity(e1);
-            const auto eidx2 = archetype.add_entity(e2);
+            world.flush();
 
-            auto & p0 = archetype.component<C0>(eidx0);
-            auto & v0 = archetype.component<C2>(eidx0);
-            const auto & h0 = archetype.component<C1>(eidx0);
-            p0.p = {0.0f, 0.0f, 0.0f};
-            v0.v = {10.0f, 0.0f, 0.0f};
-
-            archetype.pass<C0, C2>([](auto & p, auto & v) noexcept {
+            // const auto mask = Mask::from_types<C0, C1, C2>();
+            // auto * archetype = world.archetype(mask);
+            auto * archetype = world.archetype<C0, C1, C2>();
+            archetype->pass<C0, C2>([](auto & p, auto & v) noexcept {
                 p.p += v.v * 0.016f;
             });
 
-            archetype.pass<C1>([](auto & h) noexcept {
-                h.health += 123u;
+            world.archetype<C0, C2>()->pass<C0, C2>([](auto & p, auto & v) noexcept {
+                p.p += v.v * 1.0f;
             });
 
-            archetype.pass<C1>([](auto & h) noexcept {
-                h.health += 123u;
-            });
-
-            archetype.mark_remove(eidx1);
-            // archetype.flush_removals();
-
-            const auto eidx3 = archetype.add_entity(e2);
-        
-            LOG_I("h1 = %u (%d ; %d)", h0.health, eidx2, eidx3);
+            const auto & h0 = world.component<C1>(e0).health;
+            const auto & p0 = world.component<C0>(e0).p;
+            const auto & p1 = world.component<C0>(e1).p;
+            LOG_I("h0 = %u ; v0 = (%f,%f,%f) ; v1 = (%f,%f,%f))", h0, p0.x, p0.y, p0.z, p1.x, p1.y, p1.z);
         }
-        /////////////////
-        const auto mask = engine::ecs::createMask<int, double, char>();
-        const auto mask2 = engine::ecs::createMask<double, char>();
     }
 
     void Example::createDefaultResources() {
