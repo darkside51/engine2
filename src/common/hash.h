@@ -9,14 +9,14 @@
 
 namespace engine::hash {
 	template <class T>
-	inline void hash_combine(std::size_t& s, T&& v) noexcept {
+	inline void hash_combine(size_t& s, T&& v) noexcept {
 		// <vulkan/hash_util.h>
 		// magic and combination algorithm based on boost::hash_combine
     	// http://www.boost.org/doc/libs/1_43_0/doc/html/hash/reference.html#boost.hash_combine
     	// Magic value is 2^size / ((1-sqrt(5)/2)
-    	static const uint64_t kMagic = sizeof(std::size_t) > 4u ? 
-																std::size_t(0x9e3779b97f4a7c16ul) : 
-																std::size_t(0x9e3779b9u);
+    	static const uint64_t kMagic = sizeof(size_t) > 4u ? 
+															size_t(0x9e3779b97f4a7c16ul) : 
+															size_t(0x9e3779b9u);
 
         // https://stackoverflow.com/questions/19195183/how-to-properly-hash-the-custom-struct
 		s ^= std::hash<std::decay_t<T>>()(v) + kMagic + (s << 6) + (s >> 2);
@@ -59,7 +59,7 @@ namespace engine::hash {
 
 	template <typename T>
 	struct Hasher {
-		inline std::size_t operator()(const T& k) const noexcept {
+		inline size_t operator()(const T& k) const noexcept {
 			if constexpr (CustomHasher<T>::value) {
 				return k.hash();
 			} else {
@@ -67,7 +67,7 @@ namespace engine::hash {
 			}
 		}
 
-		inline std::size_t operator()(T&& k) const noexcept {
+		inline size_t operator()(T&& k) const noexcept {
 			if constexpr (CustomHasher<T>::value) {
 				return k.hash();
 			} else {
@@ -82,9 +82,9 @@ namespace engine::hash {
         using hash_type = std::hash<std::string_view>;
         using is_transparent = void;
 
-        std::size_t operator()(const char* str) const { return hash_type{}(str); }
-        std::size_t operator()(std::string_view str) const { return hash_type{}(str); }
-        std::size_t operator()(const std::string & str) const { return hash_type{}(str); }
+        size_t operator()(const char* str) const { return hash_type{}(str); }
+        size_t operator()(std::string_view str) const { return hash_type{}(str); }
+        size_t operator()(const std::string & str) const { return hash_type{}(str); }
     };
 
     using String_hash = Hasher<std::string>;

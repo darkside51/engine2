@@ -2023,7 +2023,7 @@ namespace example {
             });
 
             archetype.mark_remove(eidx1);
-            archetype.flush_removals();
+            // archetype.flush_removals();
 
             const auto eidx3 = archetype.add_entity(e2);
         

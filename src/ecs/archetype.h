@@ -33,6 +33,7 @@ public:
         Entity removed{};
         Entity updated{};
         uint32_t idx = 0xff'ff'ff'ffu;// == idx
+        // bool destroyed = false; // use it?
         
         bool moved() const noexcept { return idx != 0xff'ff'ff'ffu; }
     };
@@ -103,18 +104,18 @@ public:
         _pendingToRemove.push_back(idx);
     }
 
-    void flush_removals() noexcept {
+    template<typename F>
+    void flush_removals(F && on_removed) noexcept {
         if (_pendingToRemove.empty()) {
             return;
         }
 
-        // descending: in this case, the global tail will never end up in an unprocessed state
         stl::sort(_pendingToRemove.begin(), _pendingToRemove.end(), std::greater<uint32_t>{});
         _pendingToRemove.erase(stl::unique(_pendingToRemove.begin(), _pendingToRemove.end()), _pendingToRemove.end());
 
         for (uint32_t idx : _pendingToRemove) {
             if (idx < _entities.size()) {
-                remove_entity(idx);
+                on_removed(remove_entity(idx));
             }
         }
         _pendingToRemove.clear();

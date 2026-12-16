@@ -56,6 +56,17 @@ struct Mask {
         return true;
     }
 
+    void append(const Mask & other) noexcept {
+        for (uint16_t i = 0u; i < bits.size(); ++i) {
+            bits[i] |= other.bits[i];
+        }
+    }
+
+    template<typename... Args>
+    void append() noexcept {
+        (set<Args>(), ...);
+    }
+
     bool empty() const noexcept { 
         for (uint64_t v : bits) {
             if (v != 0u) {

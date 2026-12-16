@@ -14,4 +14,49 @@ namespace memory {
     }
 }
 
+
+Entity World::createEntity() {
+    if (!_entityStorage.free.empty()) {
+        const auto [idx, gen] = _entityStorage.free.back();
+        _entityStorage.free.pop_back();
+        _entityStorage.entities[idx] = {};
+        return {
+            idx,
+            gen + 1u
+        };
+    }
+
+    _entityStorage.entities.emplace_back(nullptr, 0u);
+    return {
+        static_cast<uint32_t>(_entityStorage.entities.size() - 1u),
+        0u
+    };
+}
+
+void World::destroyEntity(Entity e) noexcept {
+    auto & location = _entityStorage.entities[e.index];
+    if (Archetype * archetype = location.archetype) {
+        archetype->mark_remove(location.index);
+        _pendingArchetypes.insert(archetype);
+        _pendingDestroy.insert(e.index);
+    } else {
+        _entityStorage.free.emplace_back(e); // without archetype
+    }
+}
+
+void World::flush() noexcept {
+    for (Archetype * archetype : _pendingArchetypes) {
+        archetype->flush_removals([this](const Archetype::RemoveOp & op) noexcept {
+            if (op.updated.index != kErrorIndex) {
+                _entityStorage.entities[op.updated.index].index = op.idx; // swap-last moved index
+            }
+            if (op.removed.index != kErrorIndex && _pendingDestroy.erase(op.removed.index) > 0u) {
+                _entityStorage.entities[op.removed.index] = {}; // on destroyEntity
+                _entityStorage.free.emplace_back(op.removed);
+            }
+        });
+    }
+    _pendingArchetypes.clear();
+}
+
 }
