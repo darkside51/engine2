@@ -16,6 +16,7 @@ struct MetaInfo {
     bool trivially_relocatable = false;
     bool trivially_destructible = false;
     bool trivially_copyable = false;
+    bool track_changes = false;
 
     void (*move_construct)(void * dst, void * src) noexcept = nullptr;
     void (*move_replace)(void * dst, void * src) noexcept = nullptr;
@@ -65,8 +66,13 @@ public:
     using type_meta = MetaInfo;
 
     template<typename... Args>
-    constexpr static void register_types() noexcept {
-        (_build_info<Args>(), ...);
+    constexpr static void register_types(bool track_changes) noexcept {
+        (_build_info<std::remove_cvref_t<Args>>(track_changes), ...);
+    }
+
+    template<typename... Args>
+    static void track_changes() noexcept {
+        ((_info[typeId<std::remove_cvref_t<Args>>()].track_changes = true), ...);
     }
 
     static const type_meta & info(TypeId id) noexcept {
@@ -81,9 +87,10 @@ public:
 
 private:
     template<typename T>
-    constexpr static void _build_info() noexcept {
+    constexpr static void _build_info(bool track_changes) noexcept {
         constexpr auto id = typeId<T>();
         _info[id] = type_meta::of<T>();
+        _info[id].track_changes = track_changes;
     }
 
     TypeRegistry() = delete;

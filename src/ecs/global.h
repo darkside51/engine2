@@ -113,6 +113,7 @@ public:
             std::forward<Args>(args)
         ), ...);
 
+        ((location.archetype->template mark_changed<std::remove_cvref_t<Args>>(location.index, _tick)),...);
         return location;
     }
 
@@ -164,9 +165,25 @@ public:
     }
 
     template<typename T>
-    const T & component(Entity e) noexcept {
+    const T & const_component(Entity e) const noexcept {
         auto & location = _entityStorage.entities[e.index];
         return location.archetype->component<T>(location.index);
+    }
+
+    template<typename T>
+    T & component(Entity e) const noexcept {
+        auto & location = _entityStorage.entities[e.index];
+        return location.archetype->component<T>(location.index);
+    }
+    
+    template<typename T>
+    void mark_component_changed(Entity e) const noexcept {
+        auto & location = _entityStorage.entities[e.index];
+        return location.archetype->mark_changed(typeId<T>(), location.index, _tick);
+    }
+
+    void begin_frame() noexcept {
+        ++_tick;
     }
 
     void flush() noexcept; // at the end of frame, on ecs thread
@@ -187,6 +204,8 @@ private:
  
     using ArchetypesMap = stl::unordered_map<Mask, std::unique_ptr<Archetype>, hash::Mask_hash, std::equal_to<>>;
     ArchetypesMap _archetypes;
+
+    uint32_t _tick = 0u;
 };
 
 }

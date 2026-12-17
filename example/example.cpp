@@ -1932,8 +1932,8 @@ namespace example {
     }
 
     void ecs_test() {
-        engine::ecs::TypeRegistry::register_types<int, double, char>();
-        engine::ecs::TypeRegistry::register_types<uint16_t, double, uint8_t>();
+        engine::ecs::TypeRegistry::register_types<int, double, char>(false);
+        engine::ecs::TypeRegistry::register_types<uint16_t, double, uint8_t>(false);
 
         struct C0 {
             engine::vec3f p = {};
@@ -1950,7 +1950,8 @@ namespace example {
             C2(float x, float y, float z) : v(x, y, z) {}
         };
 
-        engine::ecs::TypeRegistry::register_types<C0, C1, C2>();
+        engine::ecs::TypeRegistry::register_types<C0, C2>(false);
+        engine::ecs::TypeRegistry::register_types<C1>(true);
         // engine::ecs::memory::ChunksArray chunks{engine::ecs::Mask::from_types<C0, C1, C2>()};
         // auto & chunk = chunks[0u];
 
@@ -3263,7 +3264,7 @@ namespace example {
         // 
         if (underCursorNode != nullptr) {
             const auto & nodePosition = underCursorNode->getPosition();
-            const engine::vec3f p = {nodePosition.x, nodePosition.y, 0.001f};
+            const engine::vec3f p = {nodePosition.x, nodePosition.y, 0.01f};
             drawHelper.drawCircle(p, 0.135f, 0x22'ff'ff'ffu, 32u, viewParams.cameraTransform, engine::graphics::DrawHelper::Type::eFill);
             drawHelper.drawCircle(p, 0.135f, 0xff'00'00'00u, 32u, viewParams.cameraTransform, engine::graphics::DrawHelper::Type::eLine);
         }

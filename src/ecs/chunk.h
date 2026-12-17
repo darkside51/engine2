@@ -35,6 +35,7 @@ private:
 public:
     struct TypeInfo {
         stl::array<uint32_t, kMaxComponents> offsets{};
+        stl::array<uint32_t, kMaxComponents> versionOffsets{};
         uint32_t capacity = 0u;
 
         TypeInfo(const Mask & m) {
@@ -42,13 +43,20 @@ public:
                 return;
             }
             
+            constexpr auto kVersionStride = align_value(sizeof(uint32_t), alignof(uint32_t));
+
             size_t totalStride = 0u;
             for (uint16_t i = 0u; i < kMaxComponents; ++i) {
                 if (m.check(i)) {
                     const auto & meta = TypeRegistry::info(i);
                     totalStride += align_value(meta.size, meta.align);
+                    if (meta.track_changes) {
+                        totalStride += kVersionStride;
+                    }
                 }
             }
+
+            assert(totalStride > 0u);
 
             constexpr auto kHeaderStride = stride<Header>();
             capacity = (kChunkSizeInBytes - kHeaderStride) / totalStride;
@@ -61,8 +69,17 @@ public:
                         offset = align_value(offset, align);
                         offsets[i] = static_cast<uint32_t>(offset);
                         offset += align_value(meta.size, meta.align) * capacity;
+
+                        if (meta.track_changes) { // versions
+                            offset = align_value(offset, alignof(uint32_t));
+                            versionOffsets[i] = static_cast<uint32_t>(offset);
+                            offset += sizeof(uint32_t) * capacity;
+                        } else {
+                            versionOffsets[i] = kUnknownOffset;
+                        }
                     } else {
                         offsets[i] = kUnknownOffset;
+                        versionOffsets[i] = kUnknownOffset;
                     }
                 }
 
@@ -182,22 +199,36 @@ public:
     }
 
     uint32_t enlarge(uint32_t size = 1u) noexcept {
-        auto & idx = header().lastIndex;
+        auto & h = header();
+        auto & idx = h.lastIndex;
         idx += size;
         assert(idx < capacity());
+
+        uint16_t i = 0u;
+        for (auto o : h.info.offsets) {
+            if (o != kUnknownOffset && TypeRegistry::info(i).track_changes) {
+                *get_version_ptr(idx, i) = 0u; // identify version
+            }
+            ++i;
+        }
         return idx;
     }
 
     void erase(uint32_t idx) noexcept {
         assert(idx < capacity());
-        auto & lastIdx = header().lastIndex;
+        auto & h = header();
+        auto & lastIdx = h.lastIndex;
         if (idx == lastIdx) {
             uint16_t i = 0u;
-            for (auto o : header().info.offsets) {
+            for (auto o : h.info.offsets) {
                 if (o != kUnknownOffset) {
                     const auto & info = TypeRegistry::info(i);
                     if (!info.trivially_destructible) {
                         info.destroy(get_object_ptr(idx, i));
+                    }
+
+                    if (info.track_changes) {
+                        *get_version_ptr(idx, i) = 0u;
                     }
                 }
                 ++i;
@@ -206,7 +237,6 @@ public:
             return;
         }
 
-        auto & h = header();
         uint16_t i = 0u;
         for (auto o : h.info.offsets) { // erase from all arrays
             if (o != kUnknownOffset) {
@@ -220,14 +250,19 @@ public:
 
     void erase_object(uint32_t idx, TypeId id) noexcept {
         const auto & info = TypeRegistry::info(id);
+        const auto last = header().lastIndex;
         auto * a = get_object_ptr(idx, id);
-        auto * b = get_object_ptr(header().lastIndex, id);
+        auto * b = get_object_ptr(last, id);
         
         // swap with last
         if (!info.trivially_relocatable) {
             info.move_replace(a, b);
         } else {
             std::memcpy(a, b, info.size);
+        }
+
+        if (info.track_changes) {
+            *get_version_ptr(idx, id) = *get_version_ptr(last, id);
         }
 
         if (!info.trivially_destructible) {
@@ -252,6 +287,10 @@ public:
                 if (!info.trivially_destructible) {
                     info.destroy(get_object_ptr(h.lastIndex, i));
                 }
+
+                if (info.track_changes) {
+                    *get_version_ptr(h.lastIndex, i) = 0u;
+                }
             }
             ++i;
         }
@@ -264,6 +303,7 @@ public:
         uint16_t i = 0u;
         const auto & srcOffsets = src.header().info.offsets;
         const auto & dstOffsets = header().info.offsets;
+
         for (auto o : srcOffsets) {
             if (o != kUnknownOffset && dstOffsets[i] != kUnknownOffset) {
                 const auto & info = TypeRegistry::info(i);
@@ -276,6 +316,10 @@ public:
                 } else {
                     info.move_replace(d, s); // destroy dst, move-construct from src
                 }
+
+                if (info.track_changes) {
+                    *get_version_ptr(dstIdx, i) = *src.get_version_ptr(srcIdx, i);
+                }
             }
             ++i;
         }
@@ -286,6 +330,24 @@ public:
         return reinterpret_cast<std::byte*>(_memory) + offset_of(id) + idx * align_value(info.size, info.align);
     }
 
+    const uint32_t * get_version_ptr_by_offset(uint32_t offset, uint32_t idx) const noexcept {
+        assert(offset != kUnknownOffset);
+        return reinterpret_cast<uint32_t*>(reinterpret_cast<std::byte*>(_memory) + offset) + idx;
+    }
+
+    uint32_t * get_version_ptr_by_offset(uint32_t offset, uint32_t idx) noexcept {
+        assert(offset != kUnknownOffset);
+        return reinterpret_cast<uint32_t*>(reinterpret_cast<std::byte*>(_memory) + offset) + idx;
+    }
+
+    const uint32_t * get_version_ptr(uint32_t idx, TypeId id) const noexcept {
+        return get_version_ptr_by_offset(header().info.versionOffsets[id], idx);
+    }
+
+    uint32_t * get_version_ptr(uint32_t idx, TypeId id) noexcept {
+        return get_version_ptr_by_offset(header().info.versionOffsets[id], idx);
+    }
+
     template<typename T>
     T & get_object(uint32_t idx) noexcept {
         return *std::launder(reinterpret_cast<T*>(reinterpret_cast<std::byte*>(_memory) + offset_of<T>() + idx * stride<T>()));
@@ -294,6 +356,13 @@ public:
     template<typename T>
     const T & get_object(uint32_t idx) const noexcept {
         return *std::launder(reinterpret_cast<const T*>(reinterpret_cast<const std::byte*>(_memory) + offset_of<T>() + idx * stride<T>()));
+    }
+
+    template<typename T>
+    uint32_t get_version(uint32_t idx) const noexcept {
+        const auto off = header().info.versionOffsets[typeId<T>()];
+        assert(off != kUnknownOffset);
+        return *std::launder(reinterpret_cast<uint32_t*>(reinterpret_cast<std::byte*>(_memory) + off) + idx);
     }
 
     template<typename T>
@@ -334,12 +403,35 @@ public:
                             info.destroy(get_object_ptr(idx, i));
                         }
                     }
+
+                    if (info.track_changes) {
+                        for (auto idx = 0u; idx <= h.lastIndex; ++idx) {
+                            *get_version_ptr(idx, i) = 0u;
+                        }
+                    }
                 }
                 ++i;
             }
         }
 
         _memory = nullptr;
+    }
+
+
+    void mark_changed(TypeId id, uint32_t idx, uint32_t tick) noexcept {
+        const auto offset = header().info.versionOffsets[id];
+        if (offset == kUnknownOffset) {
+            return;
+        }
+        *get_version_ptr(offset, idx) = tick;
+    }
+
+    bool changed_since(TypeId id, uint32_t idx, uint32_t seen) const noexcept { 
+        const auto offset = header().info.versionOffsets[id];
+        if (offset == kUnknownOffset) {
+            return false;
+        }
+        return *get_version_ptr_by_offset(offset, idx) > seen;
     }
 
 private:

@@ -54,6 +54,12 @@ public:
         return _chunks[chunkIdx].get_object_ptr(entityIdx, id);
     }
 
+    void mark_changed(TypeId id, uint32_t idx, uint32_t tick) noexcept {
+        const auto chunkIdx = idx / _typeInfo.capacity;
+        const auto entityIdx = idx % _typeInfo.capacity;
+        return _chunks[chunkIdx].mark_changed(entityIdx, id, tick);
+    }
+
     template<typename T>
     T & component(uint32_t idx) noexcept {
         return *static_cast<T*>(component(typeId<T>(), idx));
@@ -62,6 +68,11 @@ public:
     template<typename T>
     const T & component(uint32_t idx) const noexcept {
         return *static_cast<const T*>(component(typeId<T>(), idx));
+    }
+
+    template<typename T>
+    void mark_changed(uint32_t idx, uint32_t tick) noexcept {
+        mark_changed(typeId<T>(), idx, tick);
     }
 
     template <typename... Ts, typename F>
