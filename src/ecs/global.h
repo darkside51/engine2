@@ -94,10 +94,18 @@ public:
 
     template<typename... Args>
     EntityLocation setComponents(Entity e, Args &&... args) {
+        auto & storage = _entityStorage.entities[e.index];
+        const auto mask = storage.archetype != nullptr ? storage.archetype->mask() : Mask{};
+
         const auto & location = setComponents<std::remove_cvref_t<Args>...>(e);
 
-        auto assign = [](auto & c, auto && v) noexcept {
-            c = std::forward<decltype(v)>(v);
+        auto assign = [&](auto & c, auto && v) noexcept {
+            using T = std::remove_cvref_t<decltype(v)>;
+            if (mask.check<T>()) { // the component already existed: after migration, the slot is active -> we assign it
+                c = std::forward<decltype(v)>(v);
+            } else { // new component: raw slot -> construct from argument
+                TypeRegistry::info<T>().move_construct(&c, &v);
+            }
         };
 
         (assign(
