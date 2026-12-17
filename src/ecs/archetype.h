@@ -100,6 +100,14 @@ public:
         };
     }
 
+    memory::Chunk & chunkAt(uint32_t i) noexcept {
+        return _chunks[i];
+    }
+
+    const memory::Chunk & chunkAt(uint32_t i) const noexcept {
+        return _chunks[i];
+    }
+
     void mark_remove(uint32_t idx) noexcept {
         _pendingToRemove.push_back(idx);
     }

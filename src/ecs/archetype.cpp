@@ -39,7 +39,7 @@ Archetype::RemoveOp Archetype::remove_entity(uint32_t idx) noexcept {
     };
 
     if (idx != last) {
-        _chunks[dst.chunkIdx].move_into(dst.idx, _chunks[src.chunkIdx], src.idx);
+        _chunks[dst.chunkIdx].move_into(dst.idx, _chunks[src.chunkIdx], src.idx, false);
         _entities[idx] = _entities[last];
 
         result.updated = _entities[idx];

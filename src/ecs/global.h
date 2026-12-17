@@ -76,12 +76,18 @@ public:
             return location;
         }
 
+        auto const dtsIndex = archetype1->add_entity(e);
+
         if (archetype0 != nullptr) {
+            const auto place0 = archetype0->entity_place(location.index);
+            const auto place1 = archetype1->entity_place(dtsIndex);
+            archetype1->chunkAt(place1.chunkIdx).move_into(place1.idx, archetype0->chunkAt(place0.chunkIdx), place0.idx, true);
+        
             archetype0->mark_remove(location.index);
             _pendingArchetypes.insert(archetype0);
         }
 
-        location.index = archetype1->add_entity(e);
+        location.index = dtsIndex;
         location.archetype = archetype1;
         return location;
     }
@@ -133,12 +139,18 @@ public:
             return location;
         }
 
+        auto const dtsIndex = archetype1->add_entity(e);
+
         if (archetype0 != nullptr) {
+            const auto place0 = archetype0->entity_place(location.index);
+            const auto place1 = archetype1->entity_place(dtsIndex);
+            archetype1->chunkAt(place1.chunkIdx).move_into(place1.idx, archetype0->chunkAt(place0.chunkIdx), place0.idx, true);
+            
             archetype0->mark_remove(location.index);
             _pendingArchetypes.insert(archetype0);
         }
 
-        location.index = archetype1->add_entity(e);
+        location.index = dtsIndex;
         location.archetype = archetype1;
         return location;
     }

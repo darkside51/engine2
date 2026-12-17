@@ -260,15 +260,19 @@ public:
 
     // move all components from src[srcIdx] to this[dstIdx], replacing the contents of dst,
     // without modify src (the source will be removed later via src.pop_back())
-    void move_into(uint32_t dstIdx, Chunk & src, uint32_t srcIdx) noexcept {
+    void move_into(uint32_t dstIdx, Chunk & src, uint32_t srcIdx, bool constructDst) noexcept {
         uint16_t i = 0u;
-        for (auto o : header().info.offsets) {
-            if (o != kUnknownOffset) {
+        const auto & srcOffsets = src.header().info.offsets;
+        const auto & dstOffsets = header().info.offsets;
+        for (auto o : srcOffsets) {
+            if (o != kUnknownOffset && dstOffsets[i] != kUnknownOffset) {
                 const auto & info = TypeRegistry::info(i);
                 void * d = get_object_ptr(dstIdx, i);
                 void * s = src.get_object_ptr(srcIdx, i);
                 if (info.trivially_relocatable) {
                     std::memcpy(d, s, info.size);
+                } else if (constructDst) {
+                    info.move_construct(d, s); // move-construct from src
                 } else {
                     info.move_replace(d, s); // destroy dst, move-construct from src
                 }

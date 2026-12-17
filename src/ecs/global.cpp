@@ -56,6 +56,7 @@ void World::flush() noexcept {
             }
         });
     }
+
     _pendingArchetypes.clear();
 }
 
