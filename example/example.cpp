@@ -2068,13 +2068,20 @@ namespace example {
             //     p.p += v.v * 1.0f;
             // });
 
-            world.query<C0, C2>(Without<C1>{}, [](auto & p, auto & v) noexcept {
+            world.query<C0, const C2>(Without<C1>{}, [](auto & p, const auto & v) noexcept {
                 p.p += v.v * 2.0f;
             });
-            world.query<C0, C2>([](auto & p, auto & v) noexcept {
+            world.query<C0, const C2>([](auto & p, const auto & v) noexcept {
                 p.p += v.v * 0.016f;
             });
 
+            world.query<C1>([](C1 & h) noexcept {
+                h.health += 77u;
+            });
+            world.query<const C1>([](const C1 & h) noexcept {
+                LOG_I("health = %u ", h.health);
+            });
+            
             const auto & h0 = world.component<C1>(e0).health;
             const auto & p0 = world.component<C0>(e0).p;
             const auto & p1 = world.component<C0>(e1).p;
