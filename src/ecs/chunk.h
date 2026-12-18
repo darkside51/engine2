@@ -423,7 +423,7 @@ public:
         if (offset == kUnknownOffset) {
             return;
         }
-        *get_version_ptr(offset, idx) = tick;
+        *get_version_ptr_by_offset(offset, idx) = tick;
     }
 
     bool changed_since(TypeId id, uint32_t idx, uint32_t seen) const noexcept { 

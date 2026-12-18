@@ -1950,8 +1950,8 @@ namespace example {
             C2(float x, float y, float z) : v(x, y, z) {}
         };
 
-        engine::ecs::TypeRegistry::register_types<C0, C2>(false);
-        engine::ecs::TypeRegistry::register_types<C1>(true);
+        // engine::ecs::TypeRegistry::register_types<C0, C2>(false);
+        // engine::ecs::TypeRegistry::register_types<C1>(true);
         // engine::ecs::memory::ChunksArray chunks{engine::ecs::Mask::from_types<C0, C1, C2>()};
         // auto & chunk = chunks[0u];
 
@@ -2041,24 +2041,38 @@ namespace example {
 
         {
             using namespace engine::ecs;
+
+            TypeRegistry::register_types<C0, C1, C2>();
+            TypeRegistry::track_changes<C1>();
+
             World world;
+
+            world.begin_frame();
+
             auto e0 = world.createEntity();
             auto e1 = world.createEntity();
 
             const auto & l0 = world.setComponents(e0, C0{0.0f, 0.0f, 0.0f}, C1{123u}, C2{10.0f, 0.0f, 0.0f});
             const auto & l1 = world.setComponents(e1, C0{0.0f, 0.0f, 0.0f}, C2{1.0f, 0.0f, 0.0f});
 
-            world.flush();
+            world.end_frame();
 
             // const auto mask = Mask::from_types<C0, C1, C2>();
             // auto * archetype = world.archetype(mask);
-            auto * archetype = world.archetype<C0, C1, C2>();
-            archetype->pass<C0, C2>([](auto & p, auto & v) noexcept {
-                p.p += v.v * 0.016f;
-            });
+            // auto * archetype = world.archetype<C0, C1, C2>();
+            // archetype->pass<C0, C2>([](auto & p, auto & v) noexcept {
+            //     p.p += v.v * 0.016f;
+            // });
 
-            world.archetype<C0, C2>()->pass<C0, C2>([](auto & p, auto & v) noexcept {
-                p.p += v.v * 1.0f;
+            // world.archetype<C0, C2>()->pass<C0, C2>([](auto & p, auto & v) noexcept {
+            //     p.p += v.v * 1.0f;
+            // });
+
+            world.query<C0, C2>(Without<C1>{}, [](auto & p, auto & v) noexcept {
+                p.p += v.v * 2.0f;
+            });
+            world.query<C0, C2>([](auto & p, auto & v) noexcept {
+                p.p += v.v * 0.016f;
             });
 
             const auto & h0 = world.component<C1>(e0).health;

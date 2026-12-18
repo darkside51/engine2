@@ -41,4 +41,6 @@ struct Entity {
 
 constexpr auto kChunkMemoryAlign = std::max(kCachelineSize, static_cast<uint32_t>(alignof(std::max_align_t)));
 
+template <typename... Ts> struct Without {};
+
 }

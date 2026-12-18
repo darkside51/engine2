@@ -44,7 +44,12 @@ void World::destroyEntity(Entity e) noexcept {
     }
 }
 
-void World::flush() noexcept {
+void World::begin_frame() noexcept {
+    ++_tick;
+}
+
+void World::end_frame() noexcept {
+    // flush:
     for (Archetype * archetype : _pendingArchetypes) {
         archetype->flush_removals([this](const Archetype::RemoveOp & op) noexcept {
             if (op.updated.index != kErrorIndex) {
@@ -58,6 +63,8 @@ void World::flush() noexcept {
     }
 
     _pendingArchetypes.clear();
+    
+    //
 }
 
 }

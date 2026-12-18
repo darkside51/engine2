@@ -56,6 +56,15 @@ struct Mask {
         return true;
     }
 
+    bool intersects(const Mask & other) const noexcept {
+        for (uint16_t i = 0u; i < bits.size(); ++i) {
+            if ((bits[i] & other.bits[i]) != 0u) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     void append(const Mask & other) noexcept {
         for (uint16_t i = 0u; i < bits.size(); ++i) {
             bits[i] |= other.bits[i];

@@ -4,6 +4,7 @@
 #include "chunk.h"
 #include "mask.h"
 #include "types.h"
+#include "query.h"
 
 #include "allocators/pool_allocator_chain.h"
 #include "stl/unordered_map.h"
@@ -42,6 +43,9 @@ public:
     Entity createEntity();
     void destroyEntity(Entity e) noexcept;
 
+    void begin_frame() noexcept;// at the begin of frame, on ecs thread
+    void end_frame() noexcept; // at the end of frame, on ecs thread
+
     Archetype * archetype(const Mask & m) const noexcept {
         if (auto it = _archetypes.find(m); it != _archetypes.end()) {
             return it->second.get();
@@ -50,9 +54,24 @@ public:
         return nullptr;
     }
 
+    Archetype * get_or_create_archetype(const Mask & m) noexcept {
+        if (auto * type = archetype()) {
+            return type;
+        }
+
+        auto [it, success] = _archetypes.emplace(m, std::make_unique<Archetype>(_chunkPool, m));
+        assert(success);
+        return _archetypeList.emplace_back(it->second.get());
+    }
+
     template<typename...Args>
     Archetype * archetype() const noexcept {
         return archetype(Mask::from_types<Args...>());
+    }
+
+    template<typename...Args>
+    Archetype * get_or_create_archetype() noexcept {
+        return get_or_create_archetype(Mask::from_types<Args...>());
     }
 
     template<typename...Args>
@@ -65,12 +84,7 @@ public:
         }
         m.append<Args...>();
 
-        Archetype * archetype1 = archetype(m);
-        if (archetype1 == nullptr) {
-            auto [it2, success] = _archetypes.emplace(m, std::make_unique<Archetype>(_chunkPool, m));
-            assert(success);
-            archetype1 = it2->second.get();
-        }
+        Archetype * archetype1 = get_or_create_archetype(m);
 
         if (archetype0 == archetype1) {
             return location;
@@ -137,12 +151,7 @@ public:
             return location;
         }
 
-        Archetype * archetype1 = archetype(m);
-        if (archetype1 == nullptr) {
-            auto [it2, success] = _archetypes.emplace(m, std::make_unique<Archetype>(_chunkPool, m));
-            assert(success);
-            archetype1 = it2->second.get();
-        }
+        Archetype * archetype1 = get_or_create_archetype(m);
 
         if (archetype0 == archetype1) {
             return location;
@@ -182,11 +191,29 @@ public:
         return location.archetype->mark_changed(typeId<T>(), location.index, _tick);
     }
 
-    void begin_frame() noexcept {
-        ++_tick;
+    template <typename... Include, typename... Exclude, typename F>
+    void query(Without<Exclude...>, F && f) {
+        auto && [q, isNew] = _queries.get_or_create<Include..., Exclude...>();
+        if (isNew) {
+            q.required = Mask::from_types<Include...>();
+            q.excluded = Mask::from_types<Exclude...>();
+        }
+
+        for (size_t i = q.scanned; i < _archetypeList.size(); ++i) {
+            Archetype * a = _archetypeList[i];
+            if (a->mask().contains(q.required) && !a->mask().intersects(q.excluded)) {
+                q.matched.push_back(a);
+            }
+        }
+        q.scanned = _archetypeList.size();
+
+        for (Archetype * a : q.matched) {
+            a->template pass<Include...>(std::forward<F>(f));
+        }
     }
 
-    void flush() noexcept; // at the end of frame, on ecs thread
+    template <typename... Include, typename F>
+    void query(F && f) { query<Include...>(Without<>{}, std::forward<F>(f)); }
 
 private:
     static constexpr uint32_t kErrorIndex = 0xff'ff'ff'ffu;
@@ -204,6 +231,9 @@ private:
  
     using ArchetypesMap = stl::unordered_map<Mask, std::unique_ptr<Archetype>, hash::Mask_hash, std::equal_to<>>;
     ArchetypesMap _archetypes;
+    stl::vector<Archetype*> _archetypeList;
+
+    Queries _queries;
 
     uint32_t _tick = 0u;
 };

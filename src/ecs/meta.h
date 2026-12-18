@@ -66,7 +66,7 @@ public:
     using type_meta = MetaInfo;
 
     template<typename... Args>
-    constexpr static void register_types(bool track_changes) noexcept {
+    constexpr static void register_types(bool track_changes = false) noexcept {
         (_build_info<std::remove_cvref_t<Args>>(track_changes), ...);
     }
 
