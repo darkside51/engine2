@@ -139,34 +139,38 @@ public:
 
     template<typename T>
     uint32_t offset_of() const noexcept {
-        return offset_of(typeId<T>());
+        return offset_of(typeId<std::remove_cvref_t<T>>());
     }
 
     template<typename T>
     stl::span<T> memory_array_of() noexcept {
-        auto * mem = reinterpret_cast<std::byte*>(_memory) + offset_of<T>();
-        T * m = start_lifetime_as_array_impl<T>(mem, capacity());
+        using T1 = std::remove_cvref_t<T>;
+        auto * mem = reinterpret_cast<std::byte*>(_memory) + offset_of<T1>();
+        T * m = start_lifetime_as_array_impl<T1>(mem, capacity());
         return { m, m + capacity() };
     }
 
     template<typename T>
     stl::span<const T> memory_array_of() const noexcept {
-        const auto * mem = reinterpret_cast<const std::byte*>(_memory) + offset_of<T>();
-        const T * m = start_lifetime_as_array_impl<T>(mem, capacity());
+        using T1 = std::remove_cvref_t<T>;
+        const auto * mem = reinterpret_cast<const std::byte*>(_memory) + offset_of<T1>();
+        const T * m = start_lifetime_as_array_impl<T1>(mem, capacity());
         return { m, m + capacity() };
     }
 
     template<typename T>
     stl::span<T> array_of() noexcept {
-        auto * mem = reinterpret_cast<std::byte*>(_memory) + offset_of<T>();
-        T * m = start_lifetime_as_array_impl<T>(mem, capacity());
+        using T1 = std::remove_cvref_t<T>;
+        auto * mem = reinterpret_cast<std::byte*>(_memory) + offset_of<T1>();
+        T * m = start_lifetime_as_array_impl<T1>(mem, capacity());
         return { m, m + count() };
     }
 
     template<typename T>
     stl::span<const T> array_of() const noexcept {
-        const auto * mem = reinterpret_cast<const std::byte*>(_memory) + offset_of<T>();
-        const T * m = start_lifetime_as_array_impl<T>(mem, capacity());
+        using T1 = std::remove_cvref_t<T>;
+        const auto * mem = reinterpret_cast<const std::byte*>(_memory) + offset_of<T1>();
+        const T * m = start_lifetime_as_array_impl<T1>(mem, capacity());
         return { m, m + count() };
     }
 
@@ -175,8 +179,9 @@ public:
         // Objects of type T have already been created at the address base_ptr via placement new / construct_at. 
         // std::launder tells the compiler: "there are live objects of type T at this address;
         // do not optimize access based on the original pointer type (std::byte* / void*)".
-        auto * mem = reinterpret_cast<std::byte*>(_memory) + offset_of<T>();
-        T * m = std::launder(reinterpret_cast<T*>(mem));
+        using T1 = std::remove_cvref_t<T>;
+        auto * mem = reinterpret_cast<std::byte*>(_memory) + offset_of<T1>();
+        auto * m = std::launder(reinterpret_cast<T*>(mem));
         return { m, m + count() };
     }
 
@@ -185,8 +190,9 @@ public:
         // Objects of type T have already been created at the address base_ptr via placement new / construct_at. 
         // std::launder tells the compiler: "there are live objects of type T at this address;
         // do not optimize access based on the original pointer type (std::byte* / void*)".
-        const auto * mem = reinterpret_cast<const std::byte*>(_memory) + offset_of<T>();
-        const T * m = std::launder(reinterpret_cast<const T*>(mem));
+        using T1 = std::remove_cvref_t<T>;
+        const auto * mem = reinterpret_cast<const std::byte*>(_memory) + offset_of<T1>();
+        const auto * m = std::launder(reinterpret_cast<const T*>(mem));
         return { m, m + count() };
     }
 
@@ -272,7 +278,7 @@ public:
 
     template<typename T>
     void erase_object(uint32_t idx) noexcept {
-        erase_object(idx, typeId<T>());
+        erase_object(idx, typeId<std::remove_cvref_t<T>>());
     }
 
     void pop_back() noexcept {
@@ -350,36 +356,41 @@ public:
 
     template<typename T>
     T & get_object(uint32_t idx) noexcept {
-        return *std::launder(reinterpret_cast<T*>(reinterpret_cast<std::byte*>(_memory) + offset_of<T>() + idx * stride<T>()));
+        using T1 = std::remove_cvref_t<T>;
+        return *std::launder(reinterpret_cast<T*>(reinterpret_cast<std::byte*>(_memory) + offset_of<T1>() + idx * stride<T1>()));
     }
 
     template<typename T>
     const T & get_object(uint32_t idx) const noexcept {
-        return *std::launder(reinterpret_cast<const T*>(reinterpret_cast<const std::byte*>(_memory) + offset_of<T>() + idx * stride<T>()));
+        using T1 = std::remove_cvref_t<T>;
+        return *std::launder(reinterpret_cast<const T*>(reinterpret_cast<const std::byte*>(_memory) + offset_of<T1>() + idx * stride<T1>()));
     }
 
     template<typename T>
     uint32_t get_version(uint32_t idx) const noexcept {
-        const auto off = header().info.versionOffsets[typeId<T>()];
+        using T1 = std::remove_cvref_t<T>;
+        const auto off = header().info.versionOffsets[typeId<T1>()];
         assert(off != kUnknownOffset);
         return *std::launder(reinterpret_cast<uint32_t*>(reinterpret_cast<std::byte*>(_memory) + off) + idx);
     }
 
     template<typename T>
     void emplace_object(uint32_t idx, T && object) noexcept {
-        static_assert(alignof(T) <= alignof(std::max_align_t));
+        using T1 = std::remove_cvref_t<T>;
+        static_assert(alignof(T1) <= alignof(std::max_align_t));
 
         assert(idx < capacity());
-        auto * mem = reinterpret_cast<std::byte*>(_memory) + offset_of<T>() + idx * stride<T>();
+        auto * mem = reinterpret_cast<std::byte*>(_memory) + offset_of<T1>() + idx * stride<T1>();
         new(mem) T(std::move(object));
     }
 
     template<typename T, typename... Args>
     void emplace_object(uint32_t idx, Args &&... args) noexcept {
-        static_assert(alignof(T) <= alignof(std::max_align_t));
+        using T1 = std::remove_cvref_t<T>;
+        static_assert(alignof(T1) <= alignof(std::max_align_t));
 
         assert(idx < capacity());
-        auto * mem = reinterpret_cast<std::byte*>(_memory) + offset_of<T>() + idx * stride<T>();
+        auto * mem = reinterpret_cast<std::byte*>(_memory) + offset_of<T1>() + idx * stride<T1>();
         new(mem) T(std::forward<Args>(args)...);
     }
 

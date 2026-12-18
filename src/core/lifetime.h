@@ -48,4 +48,13 @@ T* start_lifetime_as_array_impl(void * p, size_t n) noexcept {
 #endif
 }
 
+// const view: the memory is const-qualified, so we cannot (and must not) start a
+// new object's lifetime here. Either the objects already exist (see
+// Chunk::objects_array_of) or the bytes are only observed; just re-bind the
+// pointer to the const-qualified element type.
+template<typename T>
+const T* start_lifetime_as_array_impl(const void * p, size_t) noexcept {
+    return std::launder(reinterpret_cast<const T*>(p));
+}
+
 }
