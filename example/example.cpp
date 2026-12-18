@@ -202,7 +202,7 @@ namespace example {
     bool showBboxes = false;
     DebugShow debugShow = DebugShow::eCommon;
     float ssaoRadius = 0.067f;
-    float ssaoBias = 0.002f;
+    float ssaoBias = 0.001f;
     float ssaoRangeDepth = 10.0f;
     enum class SsaoRangeMethod : uint8_t {
         eSmoothstep = 0u,

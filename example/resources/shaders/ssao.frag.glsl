@@ -81,7 +81,7 @@ void main() {
 								clamp(radius / abs(fragPos.z - sampleDepth), 0.0f, 1.0f);
 		//float rangeCheck = abs(fragPos.z - sampleDepth) < radius ? 1.0 : 0.0;
 
-		occlusion += step(samplePos.z + bias, sampleDepth) * (1.0f - step(0.0f, sampleDepth)) * rangeCheck * smoothstep(0.0f, 1.0f, -maxDepth / fragPos.z);
+		occlusion += step(samplePos.z + bias * linearDepth, sampleDepth) * (1.0f - step(0.0f, sampleDepth)) * rangeCheck * smoothstep(0.0f, 1.0f, -maxDepth / fragPos.z);
 	}
 	
 	out_color = 1.0f - (occlusion / float(kSsaoKernelSize));
