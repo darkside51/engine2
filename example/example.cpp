@@ -2936,7 +2936,7 @@ namespace example {
         }
     }
 
-    void Example::update(threads::ExecutionTimePoint now, float delta) {
+    void Example::update(engine::time::ExecutionTimePoint now, float delta) {
         if (_mainThread) {
             // _mainThread->emplaceTasks(engine::stl::make_vector(threads::WorkerTask{[](){
             //     LOG_D("test main thread task");
@@ -3022,7 +3022,7 @@ namespace example {
 
     }
 
-    void Example::draw(threads::ExecutionContext & executionContext, threads::ExecutionTimePoint now, float delta) {
+    void Example::draw(threads::ExecutionContext & executionContext, engine::time::ExecutionTimePoint now, float delta) {
         using namespace engine;
         auto frameTimer = engine::time::Timer{};
 

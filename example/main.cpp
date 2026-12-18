@@ -29,7 +29,7 @@ int main() {
             constexpr float inputCheckTime = 1.0f / 60.0f;
             constexpr float redrawTime = 1.0f / 60.0f;
 
-            threads::Executor renderThread([&](auto & executionContext, threads::ExecutionTimePoint now, float delta) {
+            threads::Executor renderThread([&](auto & executionContext, engine::time::ExecutionTimePoint now, float delta) {
                 executionContext.performTasks(0u);
                 example.update(now, delta);
                 example.draw(executionContext, now, delta);

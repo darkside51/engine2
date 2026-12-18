@@ -9,8 +9,7 @@
 #include <functional>
 
 namespace threads {
-    using ExecutionTimePoint = std::chrono::time_point<std::chrono::steady_clock>;
-
+    
     class ExecutionContext {
         static constexpr uint8_t kTaskFamiliesCount = 4u;
 

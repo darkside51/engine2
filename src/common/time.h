@@ -19,6 +19,8 @@ namespace engine::time {
     using HighResolutionClock = std::chrono::high_resolution_clock;
     using HighResolutionTimePoint = HighResolutionClock::time_point;
 
+    using ExecutionTimePoint = SteadyTimePoint;
+
     template <typename TimePoint, typename T = std::chrono::milliseconds>
     [[maybe_unused]] inline uint64_t current_time(const TimePoint t) noexcept {
         const auto timePoint = std::chrono::time_point_cast<T>(t);

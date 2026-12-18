@@ -1,5 +1,6 @@
 #pragma once
 
+#include "engine/src/common/time.h"
 #include "engine/src/file/file_manager.h"
 #include "engine/src/graphics/render/rhi/common/runtime.h"
 #include "engine/src/graphics/render/rhi/common/utils.h"
@@ -37,8 +38,8 @@ public:
 
     void prepare();
 
-    void update(threads::ExecutionTimePoint now, float delta);
-    void draw(threads::ExecutionContext & executionContext, threads::ExecutionTimePoint now, float delta);
+    void update(engine::time::ExecutionTimePoint now, float delta);
+    void draw(threads::ExecutionContext & executionContext, engine::time::ExecutionTimePoint now, float delta);
 
     void deviceProcess();
     void setRenderThread(threads::ExecutionContext * renderThread) noexcept {

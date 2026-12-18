@@ -1,4 +1,5 @@
 #include "network_service_curl.h"
+#include "common/time.h"
 #include "utils/format_string.h"
 #include "log/log.h"
 
@@ -78,7 +79,7 @@ CurlNetworkService::CurlNetworkService(size_t payloadPoolCapacity) :
     curl_multi_setopt(_multiHandle, CURLMOPT_MAX_TOTAL_CONNECTIONS, kMaxParallelConnections);
 
     _executor = std::unique_ptr<threads::ExecutionContext>{
-        new threads::Executor([&](auto & executionContext, threads::ExecutionTimePoint now, float delta) {
+        new threads::Executor([&](auto & executionContext, time::ExecutionTimePoint now, float delta) {
             executionContext.performTasks(0u);
             process();
     }, kExecutionTimeDeltaSeconds, true)};
