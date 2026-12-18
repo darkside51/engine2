@@ -11,7 +11,7 @@ layout(push_constant) uniform Params {
 layout (location = 0) in vec2 v_uv;
 layout (location = 0) out vec4 out_color;
 
-// Предвычисленные веса и смещения для 9-tap ядра через 5 выборок
+// precomputed weights and biases for a 9-tap kernel with a stride of 5 samples
 const float weights[3] = float[](0.22702703, 0.31621622, 0.07027027);
 const float offsets[3] = float[](0.0, 1.38461538, 3.23076923);
 

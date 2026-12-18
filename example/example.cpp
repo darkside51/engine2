@@ -1405,7 +1405,7 @@ namespace example {
             {
                 engine::stl::vector<engine::rhi::FrameBufferAttachment> fbAttachemnts{6u};
 
-                auto & positionImage = _gBufferAttachments[i].position;
+                auto & positionImage = _gBufferAttachments[i].positionDepth;
                 fbAttachemnts[0u].image = positionImage.get();
                 fbAttachemnts[0u].imageSize = {positionImage->getExtent().width, positionImage->getExtent().height};
                 fbAttachemnts[0u].aspect = engine::rhi::ImageAspectFlags::eColor;
@@ -3342,7 +3342,7 @@ namespace example {
         commandList->bindVertexBuffer(0u, _postPositions);
         commandList->bindIndexBuffer(_postIndices, 0u, rhi::IndexType::eU16);
 
-        commandList->bindImage(0u, _gBufferAttachments[frameId].position, nearestSampler);
+        commandList->bindImage(0u, _gBufferAttachments[frameId].positionDepth, nearestSampler);
         commandList->bindImage(1u, _gBufferAttachments[frameId].normal, nearestSampler);
         commandList->bindImage(2u, ssao.getNoiseImage(), nearestSampler);
         commandList->bindBuffer(3u, ssao.getKernelBuffer());
@@ -3470,7 +3470,7 @@ namespace example {
         commandList->bindImage(0u, ssao.getImage(frameId), linearSampler);
         commandList->bindImage(1u, _gBufferAttachments[frameId].normal, nearestSampler);
         commandList->bindImage(2u, _gBufferAttachments[frameId].albedo, nearestSampler);
-        commandList->bindImage(3u, _gBufferAttachments[frameId].position, nearestSampler);
+        commandList->bindImage(3u, _gBufferAttachments[frameId].positionDepth, nearestSampler);
         commandList->bindImage(4u, _gBufferAttachments[frameId].metallicRoughness, linearSampler);
         commandList->bindImage(
             5u, shadowMap->getDepthImage(frameId), shadowMap->getSampler(), 0u, 
