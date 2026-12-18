@@ -2,6 +2,8 @@
 
 #include "threads.h"
 #include "lock_free_queue.h"
+#include "stl/array.h"
+#include "common/time.h"
 
 #include <array>
 #include <cassert>
@@ -62,11 +64,23 @@ namespace threads {
             return _threadId;
         }
 
-        void emplaceTask(WorkerTask&& task, uint8_t id = 0u) {
+        void emplaceTask(WorkerTask && task, uint8_t id = 0u) {
             _tasks[id].enqueue(std::move(task));
         }
 
-        void performTasks(uint8_t id = 0u) {
+        void performTasks(std::chrono::milliseconds milliseconds, uint8_t id) {
+            assert(std::this_thread::get_id() == getThreadId());
+            engine::time::Timer t;
+            WorkerTask task;
+            while (_tasks[id].dequeue(task)) {
+                task();
+                if (t.elapsed<std::chrono::milliseconds>() >= milliseconds.count()) {
+                    break;
+                }
+            }
+        }
+
+        void performAllTasks(uint8_t id = 0u) {
             assert(std::this_thread::get_id() == getThreadId());
             WorkerTask task;
             while (_tasks[id].dequeue(task)) {
@@ -95,7 +109,7 @@ namespace threads {
 
         static constexpr uint32_t kTasksCapacity = 128u; 
         using Tasks = BoundedQueue<WorkerTask, kTasksCapacity>;
-        std::array<Tasks, kTaskFamiliesCount> _tasks;
+        engine::stl::array<Tasks, kTaskFamiliesCount> _tasks;
     };
 
     template <typename T>

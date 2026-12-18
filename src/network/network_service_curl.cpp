@@ -80,7 +80,7 @@ CurlNetworkService::CurlNetworkService(size_t payloadPoolCapacity) :
 
     _executor = std::unique_ptr<threads::ExecutionContext>{
         new threads::Executor([&](auto & executionContext, time::ExecutionTimePoint now, float delta) {
-            executionContext.performTasks(0u);
+            executionContext.performTasks(std::chrono::milliseconds(1000u), 0u);
             process();
     }, kExecutionTimeDeltaSeconds, true)};
 }

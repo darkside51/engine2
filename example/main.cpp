@@ -30,7 +30,7 @@ int main() {
             constexpr float redrawTime = 1.0f / 60.0f;
 
             threads::Executor renderThread([&](auto & executionContext, engine::time::ExecutionTimePoint now, float delta) {
-                executionContext.performTasks(0u);
+                executionContext.performTasks(std::chrono::milliseconds(1u), 0u);
                 example.update(now, delta);
                 example.draw(executionContext, now, delta);
             }, redrawTime);
@@ -89,7 +89,7 @@ int main() {
                 //     window0.close();
                 //     continue;
                 // }
-                mainThreadContext.performTasks();
+                mainThreadContext.performTasks(std::chrono::milliseconds(3u), 0u);
                 example.deviceProcess();
                 std::this_thread::sleep_for(std::chrono::duration<float>(inputCheckTime));
             }    

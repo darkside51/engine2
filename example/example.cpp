@@ -3084,7 +3084,7 @@ namespace example {
         if (_canDraw) {
             if (auto const waitSubmitResult = _renderQueue->waitSubmit(frameId)) {
                 _externalCommandLists[frameId] = nullptr;
-                executionContext.performTasks(1u);
+                executionContext.performTasks(std::chrono::milliseconds(1u), 1u);
             }
         }
 

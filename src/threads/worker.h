@@ -1,6 +1,7 @@
 #pragma once
 
 #include "threads.h"
+#include "lock_free_queue.h"
 #include "stl/helper.h"
 
 #include <chrono>
@@ -81,25 +82,29 @@ namespace threads {
             return _state.load(std::memory_order_acquire) == kRunning;
         }
 
-        inline void emplaceTasks(WorkerTasks&& tasks) {
+        inline void emplaceTasks(WorkerTasks && tasks) {
             {
-                SpinLock lock(_lockTasks);
-                _tasks.insert(_tasks.end(),
-                    engine::stl::make_move_iterator(tasks.begin()),
-                    engine::stl::make_move_iterator(tasks.end()));
+                // SpinLock lock(_lockTasks);
+                // _tasks.insert(_tasks.end(),
+                //     engine::stl::make_move_iterator(tasks.begin()),
+                //     engine::stl::make_move_iterator(tasks.end()));
+                for (auto & task : tasks) {
+                    _tasks.enqueue(std::move(task));
+                }
             }
             wakeUp();
         }
 
-        inline void emplaceTask(WorkerTask&& task) {
+        inline void emplaceTask(WorkerTask && task) {
             {
-                SpinLock lock(_lockTasks);
-                _tasks.emplace_back(std::move(task));
+                // SpinLock lock(_lockTasks);
+                // _tasks.emplace_back(std::move(task));
+                _tasks.enqueue(std::move(task));
             }
             wakeUp();
         }
 
-        inline void emplaceLoopTasks(WorkerLoopTasks&& tasks) {
+        inline void emplaceLoopTasks(WorkerLoopTasks && tasks) {
             {
                 SpinLock lock(_lockTasks);
                 _loopTasksPatch.insert(_loopTasksPatch.end(),
@@ -113,6 +118,14 @@ namespace threads {
         inline void wakeUp() noexcept {
             _wake.store(true, std::memory_order_release);
             _wake.notify_one();
+        }
+
+        void performAllTasks() {
+            assert(std::this_thread::get_id() == getThreadId());
+            WorkerTask task;
+            while (_tasks.dequeue(task)) {
+                task();
+            }
         }
 
         void loop() {
@@ -153,7 +166,7 @@ namespace threads {
                 constexpr float infinityTime = 1e6f;
                 float minWait = infinityTime;
                 
-                for (auto& lt : _loopTasks) {
+                for (auto & lt : _loopTasks) {
                     lt.elapsed -= delta;
                     if (lt.elapsed <= 0.0f) {
                         lt.task(lt.frequency - lt.elapsed);
@@ -162,19 +175,23 @@ namespace threads {
                     minWait = std::min(minWait, lt.elapsed);
                 }
 
-                // extract one-off tasks if any exist
-                WorkerTasks tasks;
-                {
-                    SpinLock lock(_lockTasks);
-                    if (!_tasks.empty()) {
-                        tasks = std::move(_tasks);
-                        _tasks.clear();
-                    }
-                }
-                
-                for (auto& task : tasks) {
-                    task();
-                }
+                // {
+                //     // extract one-off tasks if any exist
+                //     WorkerTasks tasks;
+                //     {
+                //         SpinLock lock(_lockTasks);
+                //         if (!_tasks.empty()) {
+                //             tasks = std::move(_tasks);
+                //             _tasks.clear();
+                //         }
+                //     }
+                    
+                //     for (auto& task : tasks) {
+                //         task();
+                //     }
+                // }
+
+                performAllTasks();
 
                 // check if new tasks arrived during execution to prevent immediate sleep
                 if (_wake.load(std::memory_order_acquire)) {
@@ -216,7 +233,12 @@ namespace threads {
         std::atomic<bool>    _wake{ false };
 
         std::atomic_flag _lockTasks;
-        WorkerTasks _tasks;
+
+        static constexpr uint32_t kTasksCapacity = 128u; 
+        using Tasks = BoundedQueue<WorkerTask, kTasksCapacity>;
+        Tasks _tasks;
+
+        //WorkerTasks _tasks;
         WorkerLoopTasks _loopTasksPatch;
         WorkerLoopTasks _loopTasks;
 
