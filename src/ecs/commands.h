@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace ecs {
+namespace engine::ecs {
     enum class CommandType : uint8_t {
         eUndefined = 0u,
         eCreateEntity = 1u,
@@ -19,5 +19,12 @@ namespace ecs {
         CommandType type = CommandType::eUndefined;
         Command(CommandType type, uint16_t size, uint16_t align) : type(type), size(size), align(align) {}
     };
+
+    struct CreateEntityCommand final : Command {
+        Entity & entity;
+        CreateEntityCommand(Entity & e) : 
+            Command(CommandType::eCreateEntity, sizeof(CreateEntityCommand), alignof(CreateEntityCommand)), 
+            entity(e) {}
+    }; 
 
 }

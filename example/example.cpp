@@ -68,6 +68,7 @@
 
 #include "ecs/archetype.h"
 #include "ecs/chunk.h"
+#include "ecs/commands.h"
 #include "ecs/global.h"
 #include "ecs/mask.h"
 #include "ecs/meta.h"
