@@ -142,6 +142,18 @@ namespace engine {
     inline static const vec3f emptyVec3     = vec3f(0.0f, 0.0f, 0.0f);
     inline static const vec3f unitVec3      = vec3f(1.0f, 1.0f, 1.0f);
 
+    template<std::floating_point T>
+    constexpr T deg_to_rad(T deg) noexcept {
+        constexpr T f = pi_v<T> / T{180};
+        return deg * f;
+    }
+
+    template<std::floating_point T>
+    constexpr T rad_to_deg(T rad) noexcept {
+        constexpr T f = T{180} / pi_v<T>;
+        return rad * f;
+    }
+
     inline uint16_t to_float16(float value) noexcept {
         return glm::packHalf1x16(value);
     }

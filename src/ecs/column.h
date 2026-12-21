@@ -91,7 +91,7 @@ public:
     }
 
     template <typename T, typename... Args>
-    T & emplace_back(Args&&... args) {
+    T & emplace_back(Args &&... args) {
         assert(_meta != nullptr && _meta->type == typeId<T>());
         if (_size == _capacity) {
             reserve(grow_capacity());
@@ -164,7 +164,7 @@ public:
         const bool useStack = bytes <= kStackBytes && _meta->align <= 64u;
 
         // allocate(1) can throw std::bad_alloc: todo!
-        std::byte* tmp = useStack ? stackBuf : allocate(1);
+        std::byte * tmp = useStack ? stackBuf : allocate(1);
 
         
         if (_meta->trivially_relocatable) {
@@ -199,7 +199,7 @@ public:
             return; 
         }
 
-        std::byte* newData = allocate(_size);
+        std::byte * newData = allocate(_size);
         relocate_all(newData);
         deallocate(_data);
         _data = newData;

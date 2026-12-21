@@ -1089,7 +1089,7 @@ namespace example {
 
         controller.setDistance(10.0f);
         controller.setMinMaxDistance(0.01f, 30.0f);
-        controller.setRotation({-1.3f, 0.0f, 0.5f});
+        controller.setRotation({deg_to_rad(-35.0f), 0.0f, 0.5f});
 
         camera.makePerspective(std::numbers::pi_v<float> / 3.0f, 16.0f / 9.0f, kNearFarPlane.x, kNearFarPlane.y);
     }
