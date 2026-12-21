@@ -2,6 +2,22 @@
 
 #include "types.h"
 
+#include <cstdint>
+
 namespace ecs {
+    enum class CommandType : uint8_t {
+        eUndefined = 0u,
+        eCreateEntity = 1u,
+        eDestroyEntity = 2u,
+        eAddComponent = 3u,
+        eRemoveComponent = 4u,
+    };
+
+    struct alignas(8) Command {
+        uint16_t size = 0u;
+        uint16_t align = 0u;
+        CommandType type = CommandType::eUndefined;
+        Command(CommandType type, uint16_t size, uint16_t align) : type(type), size(size), align(align) {}
+    };
 
 }
