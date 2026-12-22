@@ -132,14 +132,14 @@ namespace g_map {
         const auto time = scene.getShadersTime();
         commandList.bindPipeline(*pipeline);
         commandList.pushConstants(engine::rhi::shaders::Stages::eCompute, 0u, sizeof(float), &time);
-        commandList.bindStorageImage(0u, geometry.getHeightsImage(), std::nullopt, 0u);
+        commandList.bindStorageImage(engine::rhi::shaders::Stages::eCompute, 0u, geometry.getHeightsImage(), std::nullopt, 0u);
         commandList.dispatch(groupX, groupY, 1u);
 
         pipeline = geometry.getComputeNormalsPipeline();
         assert(pipeline != nullptr);
         commandList.bindPipeline(*pipeline);
-        commandList.bindStorageImage(0u, geometry.getNormalsImage(), std::nullopt, 0u);
-        commandList.bindImage(1u, geometry.getHeightsImage(), scene.getLinearSampler(), 0u);
+        commandList.bindStorageImage(engine::rhi::shaders::Stages::eCompute, 0u, geometry.getNormalsImage(), std::nullopt, 0u);
+        commandList.bindImage(engine::rhi::shaders::Stages::eCompute, 1u, geometry.getHeightsImage(), scene.getLinearSampler(), 0u);
         commandList.dispatch(groupX, groupY, 1u);
     }
 
@@ -175,14 +175,14 @@ namespace g_map {
                         engine::rhi::shaders::Stages::eVertex | engine::rhi::shaders::Stages::eFragment, 
                         0u, 72u, &uniform
                     );
-                    commandList.bindBuffer(0u, scene.getViewParamsUniformBuffer(frameId), 0u, sceneViewParamBufferOffset);
+                    commandList.bindBuffer(engine::rhi::shaders::Stages::eVertex | engine::rhi::shaders::Stages::eFragment, 0u, scene.getViewParamsUniformBuffer(frameId), 0u, sceneViewParamBufferOffset);
                 }
 
                 const auto & ib = geometry.getIndicesBuffer();
 
-                commandList.bindStorageImage(1u, geometry.getHeightsImage(), std::nullopt, 0u);
-                commandList.bindImage(2u, geometry.getNormalsImage(), scene.getLinearSampler(), 0u);
-                commandList.bindImage(3u, gs.getTextureManager().getDefaultImage(), scene.getNearestSampler(), 0u);
+                commandList.bindStorageImage(engine::rhi::shaders::Stages::eVertex, 1u, geometry.getHeightsImage(), std::nullopt, 0u);
+                commandList.bindImage(engine::rhi::shaders::Stages::eFragment, 2u, geometry.getNormalsImage(), scene.getLinearSampler(), 0u);
+                commandList.bindImage(engine::rhi::shaders::Stages::eFragment, 3u, gs.getTextureManager().getDefaultImage(), scene.getNearestSampler(), 0u);
 
                 commandList.bindVertexBuffer(0u, geometry.getVerticesBuffer());
                 commandList.bindIndexBuffer(ib, 0u, engine::rhi::IndexType::eU16);
@@ -543,9 +543,9 @@ namespace g_map {
 
         commandList.bindPipeline(*pipeline);
         commandList.pushConstants(rhi::shaders::Stages::eCompute, 0u, sizeof(Uniform), &uniform);
-        commandList.bindTexelBuffer(0u, _updateNormalTileIDs, rhi::Format::eR16_Uint, 0u);
-        commandList.bindImage(1u, maps.heightMap, scene.getLinearSampler(), 0u);
-        commandList.bindStorageImage(2u, maps.normalMap, std::nullopt, 0u);
+        commandList.bindTexelBuffer(rhi::shaders::Stages::eCompute, 0u, _updateNormalTileIDs, rhi::Format::eR16_Uint, 0u);
+        commandList.bindImage(rhi::shaders::Stages::eCompute, 1u, maps.heightMap, scene.getLinearSampler(), 0u);
+        commandList.bindStorageImage(rhi::shaders::Stages::eCompute, 2u, maps.normalMap, std::nullopt, 0u);
         commandList.dispatch(groupX, groupY, 1u);
     }
 
@@ -672,11 +672,11 @@ namespace g_map {
             if (commandList.bindPipeline(*pipeline)) {
                 auto & maps = _terrainMaps[tile.imageIndex];
                 auto const sceneViewParamBufferOffset = scene.getCurrentViewParamsBufferOffset();
-                commandList.bindBuffer(0u, scene.getViewParamsUniformBuffer(frame), 0u, sceneViewParamBufferOffset);
-                commandList.bindTexelBuffer(1u, _tileIDs, engine::rhi::Format::eR16_Uint, 0u);
-                commandList.bindImage(2u, maps.heightMap, std::nullopt, 0u);
-                commandList.bindImage(3u, maps.normalMap, scene.getLinearSampler(), 0u);
-                commandList.bindImage(4u, gs.getTextureManager().getWhiteImage(), scene.getLinearSampler(), 0u);
+                commandList.bindBuffer(engine::rhi::shaders::Stages::eVertex | engine::rhi::shaders::Stages::eFragment, 0u, scene.getViewParamsUniformBuffer(frame), 0u, sceneViewParamBufferOffset);
+                commandList.bindTexelBuffer(engine::rhi::shaders::Stages::eVertex, 1u, _tileIDs, engine::rhi::Format::eR16_Uint, 0u);
+                commandList.bindImage(engine::rhi::shaders::Stages::eVertex, 2u, maps.heightMap, std::nullopt, 0u);
+                commandList.bindImage(engine::rhi::shaders::Stages::eFragment, 3u, maps.normalMap, scene.getLinearSampler(), 0u);
+                commandList.bindImage(engine::rhi::shaders::Stages::eFragment, 4u, gs.getTextureManager().getWhiteImage(), scene.getLinearSampler(), 0u);
             }
 
             commandList.pushConstants(

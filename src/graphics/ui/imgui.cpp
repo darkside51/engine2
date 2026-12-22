@@ -738,7 +738,7 @@ namespace engine {
         const ImDrawData *drawData = ImGui::GetDrawData();
         
         commandList.bindPipeline(_pipeline);
-        commandList.bindBuffer(0u, (*_uniform)(frame)); // bind uniform
+        commandList.bindBuffer(rhi::shaders::Stages::eVertex, 0u, (*_uniform)(frame)); // bind uniform
 
         uint32_t vOffset = 0u;
         uint32_t iOffset = 0u;
@@ -760,7 +760,7 @@ namespace engine {
                 );
 
                 auto & texture = *reinterpret_cast<rhi::runtime::ImagePtr *>(cmd.GetTexID());
-                commandList.bindImage(1u, texture, _sampler);
+                commandList.bindImage(rhi::shaders::Stages::eFragment, 1u, texture, _sampler);
 
                 commandList.bindVertexBuffer(0u, (*_vertices)(frame), vOffset);
                 commandList.bindIndexBuffer((*_indices)(frame), indexBufferOffset, rhi::IndexType::eU16);

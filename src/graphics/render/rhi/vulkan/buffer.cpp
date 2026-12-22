@@ -110,7 +110,7 @@ namespace engine::vulkan {
             barriers.insertBufferBarrier(_transitionState.usedStage, stage, VkDependencyFlagBits::VK_DEPENDENCY_BY_REGION_BIT, {
                 .sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER,
                 .pNext = nullptr,
-                .srcAccessMask = _transitionState.usedAccess,
+                .srcAccessMask = _transitionState.usedAccess & kAllWriteAccessMask,
                 .dstAccessMask = dstAccessFlags,
                 .srcQueueFamilyIndex = _queueFamilyIndex,
                 .dstQueueFamilyIndex = queueFamily,

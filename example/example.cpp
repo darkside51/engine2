@@ -311,9 +311,9 @@ namespace example {
                                 engine::rhi::shaders::Stages::eVertex, 
                                 0u, sizeof(TileUniform), &uniform
                             );
-                            commandList.bindBuffer(0u, scene.getViewParamsUniformBuffer(frameId), 0u, sceneViewParamBufferOffset);
-                            commandList.bindImage(1u, _images[0u]->image, sampler, 0u);
-                            commandList.bindImage(2u, _images[1u]->image, sampler, 0u, 
+                            commandList.bindBuffer(engine::rhi::shaders::Stages::eVertex | engine::rhi::shaders::Stages::eFragment, 0u, scene.getViewParamsUniformBuffer(frameId), 0u, sceneViewParamBufferOffset);
+                            commandList.bindImage(engine::rhi::shaders::Stages::eFragment, 1u, _images[0u]->image, sampler, 0u);
+                            commandList.bindImage(engine::rhi::shaders::Stages::eFragment, 2u, _images[1u]->image, sampler, 0u, 
                                 engine::rhi::ImageAspectFlags::eColor, engine::rhi::ImageViewType::eType_Cube);
                         }
 
@@ -327,7 +327,7 @@ namespace example {
                 case engine::scene::RenderPass::eShadow:
                 {
                     commandList.bindPipeline(*g_mapGeometryShadowPipeline);
-                    commandList.bindBuffer(0u, scene.getViewParamsUniformBuffer(frameId), 0u, sceneViewParamBufferOffset);
+                    commandList.bindBuffer(engine::rhi::shaders::Stages::eVertex, 0u, scene.getViewParamsUniformBuffer(frameId), 0u, sceneViewParamBufferOffset);
                     commandList.pushConstants(engine::rhi::shaders::Stages::eVertex, 0u, sizeof(TileUniform), &uniform);
 
                     for (const auto & g : geometry) {
@@ -3343,10 +3343,10 @@ namespace example {
         commandList->bindVertexBuffer(0u, _postPositions);
         commandList->bindIndexBuffer(_postIndices, 0u, rhi::IndexType::eU16);
 
-        commandList->bindImage(0u, _gBufferAttachments[frameId].positionDepth, nearestSampler);
-        commandList->bindImage(1u, _gBufferAttachments[frameId].normal, nearestSampler);
-        commandList->bindImage(2u, ssao.getNoiseImage(), nearestSampler);
-        commandList->bindBuffer(3u, ssao.getKernelBuffer());
+        commandList->bindImage(engine::rhi::shaders::Stages::eFragment, 0u, _gBufferAttachments[frameId].positionDepth, nearestSampler);
+        commandList->bindImage(engine::rhi::shaders::Stages::eFragment, 1u, _gBufferAttachments[frameId].normal, nearestSampler);
+        commandList->bindImage(engine::rhi::shaders::Stages::eFragment, 2u, ssao.getNoiseImage(), nearestSampler);
+        commandList->bindBuffer(engine::rhi::shaders::Stages::eFragment, 3u, ssao.getKernelBuffer());
         commandList->pushConstants(engine::rhi::shaders::Stages::eVertex | engine::rhi::shaders::Stages::eFragment, 0u, sizeof(SsaoParams), &ssaoParams);
         commandList->drawIndexed(6u);
 
@@ -3400,7 +3400,7 @@ namespace example {
                 commandList->bindVertexBuffer(0u, _postPositions);
                 commandList->bindIndexBuffer(_postIndices, 0u, rhi::IndexType::eU16);
 
-                commandList->bindImage(0u, source, linearSampler);
+                commandList->bindImage(engine::rhi::shaders::Stages::eFragment, 0u, source, linearSampler);
                 commandList->pushConstants(engine::rhi::shaders::Stages::eFragment, 0u, sizeof(engine::vec4f), &blurUniform);
                 commandList->drawIndexed(6u);
 
@@ -3468,19 +3468,19 @@ namespace example {
         commandList->bindIndexBuffer(_postIndices, 0u, rhi::IndexType::eU16);
         //commandList->bindImage(0u, _colorAttachmentImages[frameId], rhi::SamplerValue{});
 
-        commandList->bindImage(0u, ssao.getImage(frameId), linearSampler);
-        commandList->bindImage(1u, _gBufferAttachments[frameId].normal, nearestSampler);
-        commandList->bindImage(2u, _gBufferAttachments[frameId].albedo, nearestSampler);
-        commandList->bindImage(3u, _gBufferAttachments[frameId].positionDepth, nearestSampler);
-        commandList->bindImage(4u, _gBufferAttachments[frameId].metallicRoughness, linearSampler);
-        commandList->bindImage(
+        commandList->bindImage(engine::rhi::shaders::Stages::eFragment, 0u, ssao.getImage(frameId), linearSampler);
+        commandList->bindImage(engine::rhi::shaders::Stages::eFragment, 1u, _gBufferAttachments[frameId].normal, nearestSampler);
+        commandList->bindImage(engine::rhi::shaders::Stages::eFragment, 2u, _gBufferAttachments[frameId].albedo, nearestSampler);
+        commandList->bindImage(engine::rhi::shaders::Stages::eFragment, 3u, _gBufferAttachments[frameId].positionDepth, nearestSampler);
+        commandList->bindImage(engine::rhi::shaders::Stages::eFragment, 4u, _gBufferAttachments[frameId].metallicRoughness, linearSampler);
+        commandList->bindImage(engine::rhi::shaders::Stages::eFragment, 
             5u, shadowMap->getDepthImage(frameId), shadowMap->getSampler(), 0u, 
             rhi::ImageAspectFlags::eDepth, rhi::ImageViewType::eType_2D_Array 
         );
-        commandList->bindBuffer(6u, (*shadowMapUniformBuffer)(frameId), 0u, 0u);
+        commandList->bindBuffer(engine::rhi::shaders::Stages::eFragment, 6u, (*shadowMapUniformBuffer)(frameId), 0u, 0u);
 
-        commandList->bindImage(0u, _gBufferAttachments[frameId].emissive, linearSampler, 1u);
-        commandList->bindImage(1u, _gBufferAttachments[frameId].emissiveBloom2, linearSampler, 1u);
+        commandList->bindImage(engine::rhi::shaders::Stages::eFragment, 0u, _gBufferAttachments[frameId].emissive, linearSampler, 1u);
+        commandList->bindImage(engine::rhi::shaders::Stages::eFragment, 1u, _gBufferAttachments[frameId].emissiveBloom2, linearSampler, 1u);
 
         // commandList->bindImage(
         //     0u, interriorCubeMapImage, linearSampler, 1u, 

@@ -197,7 +197,7 @@ void Image::transition(PipelineBarriers & barriers, VkImageLayout dstLayout,
         auto & subState = _imageSubStates[0u];
         if (subState.layout != dstLayout || subState.queueFamilyIndex != queueFamily) {
             barrier.oldLayout = subState.layout;
-            barrier.srcAccessMask = subState.accessFlags;
+            barrier.srcAccessMask = subState.accessFlags & kAllWriteAccessMask;
             barrier.srcQueueFamilyIndex = subState.queueFamilyIndex;
 
             subresourceRange.baseArrayLayer = baseLayer;
@@ -297,7 +297,7 @@ void Image::transition(PipelineBarriers & barriers, VkImageLayout dstLayout,
             for (const auto & levelsInfo : layersInfo.levels) {
                 auto & subState = levelsInfo.subState;
                 barrier.oldLayout = subState.layout;
-                barrier.srcAccessMask = subState.accessFlags;
+                barrier.srcAccessMask = subState.accessFlags & kAllWriteAccessMask;
                 barrier.srcQueueFamilyIndex = subState.queueFamilyIndex;
 
                 subresourceRange.baseArrayLayer = layersInfo.start;

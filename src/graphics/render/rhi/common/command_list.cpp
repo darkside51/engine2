@@ -7,7 +7,7 @@ namespace engine::rhi::runtime {
 
     bool Pass::emplaceBuffer(
         Buffer * buffer, BufferUsageFlags flags, PipelineBindPoint pipelineType,
-        uint64_t offset, uint64_t size, StorageAccessFlags accessFlags
+        shaders::Stages stages, uint64_t offset, uint64_t size, StorageAccessFlags accessFlags
     ) {
         bool hasBuffer = false;
         const auto view = buffers.view();
@@ -19,8 +19,9 @@ namespace engine::rhi::runtime {
         if (it != view.end()) {
             it->flags = it->flags | flags;
             it->accessFlags.enable(accessFlags);
+            it->stages = it->stages | stages;
         } else {
-            buffers.emplace_back(buffer, offset, size, flags, pipelineType, accessFlags);
+            buffers.emplace_back(buffer, offset, size, flags, pipelineType, accessFlags, stages);
         }
 
         return hasBuffer;
@@ -29,7 +30,8 @@ namespace engine::rhi::runtime {
     bool Pass::emplaceImage(
         Image * image,
         ImageUsageFlags flags,
-        PipelineBindPoint pipelineType
+        PipelineBindPoint pipelineType,
+        shaders::Stages stages
     ) {
         // todo: complete impl and use it!
         bool hasImage = false;
@@ -42,8 +44,9 @@ namespace engine::rhi::runtime {
 
         if (it != view.end()) {
             it->flags = it->flags | flags;
+            it->stages = it->stages | stages;
         } else {
-            images.emplace_back(image, flags, pipelineType);
+            images.emplace_back(image, flags, pipelineType, stages);
         }
 
         return hasImage;
@@ -228,7 +231,7 @@ namespace engine::rhi::runtime {
             _commands->create<BindVertexBufferCommand>(binding, buffer.get(), offset);
 
             if (!_currentPass->emplaceBuffer(buffer.get(), BufferUsageFlags::eVertex_Buffer, 
-                _pipelineType, offset, kWholeSize64, StorageAccessFlagBits::eRead)) {
+                _pipelineType, shaders::Stages::eVertex, offset, kWholeSize64, StorageAccessFlagBits::eRead)) {
                 _resources.push_back(buffer);
             }
             ++_commandsCount;
@@ -240,94 +243,94 @@ namespace engine::rhi::runtime {
             _commands->create<BindIndexBufferCommand>(buffer.get(), offset, type);
 
             if (!_currentPass->emplaceBuffer(buffer.get(), BufferUsageFlags::eIndex_Buffer,
-                _pipelineType, offset, kWholeSize64, StorageAccessFlagBits::eRead)) {
+                _pipelineType, shaders::Stages::eVertex, offset, kWholeSize64, StorageAccessFlagBits::eRead)) {
                 _resources.push_back(buffer);
             }
             ++_commandsCount;
         }
     }
 
-    void CommandList::bindBuffer(uint16_t binding, const BufferPtr & buffer, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
+    void CommandList::bindBuffer(shaders::Stages stages, uint16_t binding, const BufferPtr & buffer, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
         // no check it with state, correct check into record function!
         _commands->create<BindBufferCommand>(binding, buffer.get(), setId, offset, range, false);
 
         if (!_currentPass->emplaceBuffer(buffer.get(), BufferUsageFlags::eUniform_Buffer,
-            _pipelineType, offset, range, StorageAccessFlagBits::eRead)) { // not only uniform, correct usage check into implementation of commandlist
+            _pipelineType, stages, offset, range, StorageAccessFlagBits::eRead)) { // not only uniform, correct usage check into implementation of commandlist
             _resources.push_back(buffer);
         }
         ++_commandsCount;
     }
 
-    void CommandList::bindStorageBuffer(StorageAccessFlags access, uint16_t binding, const BufferPtr & buffer, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
+    void CommandList::bindStorageBuffer(shaders::Stages stages, StorageAccessFlags access, uint16_t binding, const BufferPtr & buffer, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
         // no check it with state, correct check into record function!
         _commands->create<BindBufferCommand>(binding, buffer.get(), setId, offset, range, false);
 
         if (!_currentPass->emplaceBuffer(buffer.get(), BufferUsageFlags::eStorage_Buffer,
-            _pipelineType, offset, range, access)) { // not only uniform, correct usage check into implementation of commandlist
+            _pipelineType, stages, offset, range, access)) { // not only uniform, correct usage check into implementation of commandlist
             _resources.push_back(buffer);
         }
         ++_commandsCount;
     }
 
-    void CommandList::bindBufferDynamic(uint16_t binding, const BufferPtr & buffer, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
+    void CommandList::bindBufferDynamic(shaders::Stages stages, uint16_t binding, const BufferPtr & buffer, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
         // no check it with state, correct check into record function!
         _commands->create<BindBufferCommand>(binding, buffer.get(), setId, offset, range, true);
 
         if (!_currentPass->emplaceBuffer(buffer.get(), BufferUsageFlags::eUniform_Buffer,
-            _pipelineType, offset, range, StorageAccessFlagBits::eRead)) { // not only uniform, correct usage check into implementation of commandlist
+            _pipelineType, stages, offset, range, StorageAccessFlagBits::eRead)) { // not only uniform, correct usage check into implementation of commandlist
             _resources.push_back(buffer);
         }
         ++_commandsCount;
     }
 
-    void CommandList::bindStorageBufferDynamic(StorageAccessFlags access, uint16_t binding, const BufferPtr & buffer, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
+    void CommandList::bindStorageBufferDynamic(shaders::Stages stages, StorageAccessFlags access, uint16_t binding, const BufferPtr & buffer, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
         // no check it with state, correct check into record function!
         _commands->create<BindBufferCommand>(binding, buffer.get(), setId, offset, range, true);
 
         if (!_currentPass->emplaceBuffer(buffer.get(), BufferUsageFlags::eStorage_Buffer,
-            _pipelineType, offset, range, access)) { // not only uniform, correct usage check into implementation of commandlist
+            _pipelineType, stages, offset, range, access)) { // not only uniform, correct usage check into implementation of commandlist
             _resources.push_back(buffer);
         }
         ++_commandsCount;
     }
 
-    void CommandList::bindTexelBuffer(uint16_t binding, const BufferPtr & buffer, Format format, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
+    void CommandList::bindTexelBuffer(shaders::Stages stages, uint16_t binding, const BufferPtr & buffer, Format format, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
         _commands->create<BindTexelBufferCommand>(binding, buffer.get(), format, setId, offset, range);
 
         if (!_currentPass->emplaceBuffer(buffer.get(), BufferUsageFlags::eUniform_Texel_Buffer,
-            _pipelineType, offset, range, StorageAccessFlagBits::eRead)) { // ...
+            _pipelineType, stages, offset, range, StorageAccessFlagBits::eRead)) { // ...
             _resources.push_back(buffer);
         }
         ++_commandsCount;
     }
 
-    void CommandList::bindStorageTexelBuffer(StorageAccessFlags access, uint16_t binding, const BufferPtr & buffer, Format format, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
+    void CommandList::bindStorageTexelBuffer(shaders::Stages stages, StorageAccessFlags access, uint16_t binding, const BufferPtr & buffer, Format format, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
         _commands->create<BindTexelBufferCommand>(binding, buffer.get(), format, setId, offset, range);
 
         if (!_currentPass->emplaceBuffer(buffer.get(), BufferUsageFlags::eStorage_Texel_Buffer,
-            _pipelineType, offset, range, access)) { // ...
+            _pipelineType, stages, offset, range, access)) { // ...
             _resources.push_back(buffer);
         }
         ++_commandsCount;
     }
 
-    void CommandList::bindImage(uint16_t binding, const ImagePtr & image, std::optional<rhi::SamplerValue> sampler, uint8_t setId, 
+    void CommandList::bindImage(shaders::Stages stages, uint16_t binding, const ImagePtr & image, std::optional<rhi::SamplerValue> sampler, uint8_t setId, 
         ImageAspectFlags aspectFlags, ImageViewType viewType) noexcept {
         // no check it with state, correct check into record function!
         _resources.push_back(image);
         _commands->create<BindImageSamplerCommand>(viewType, aspectFlags, binding, image.get(), sampler, setId);
 
-        _currentPass->images.emplace_back(image.get(), ImageUsageFlags::eSampled, _pipelineType);  // ...
+        _currentPass->images.emplace_back(image.get(), ImageUsageFlags::eSampled, _pipelineType, stages);  // ...
         ++_commandsCount;
     }
 
-    void CommandList::bindStorageImage(uint16_t binding, const ImagePtr & image, std::optional<rhi::SamplerValue> sampler, uint8_t setId, 
+    void CommandList::bindStorageImage(shaders::Stages stages, uint16_t binding, const ImagePtr & image, std::optional<rhi::SamplerValue> sampler, uint8_t setId, 
         ImageAspectFlags aspectFlags, ImageViewType viewType) noexcept {
         // no check it with state, correct check into record function!
         _resources.push_back(image);
         _commands->create<BindImageSamplerCommand>(viewType, aspectFlags, binding, image.get(), sampler, setId);
 
-        _currentPass->images.emplace_back(image.get(), ImageUsageFlags::eStorage, _pipelineType);  // ...
+        _currentPass->images.emplace_back(image.get(), ImageUsageFlags::eStorage, _pipelineType, stages);  // ...
         ++_commandsCount;
     }
 
@@ -401,7 +404,7 @@ namespace engine::rhi::runtime {
             _currentPass = &_passes.emplace_back(Pass::Type::eTransfer, _commandsCount);
         }
 
-        if (!_currentPass->emplaceBuffer(dst.get(), BufferUsageFlags::eTransfer_Dst, _pipelineType)) { // ...
+        if (!_currentPass->emplaceBuffer(dst.get(), BufferUsageFlags::eTransfer_Dst, _pipelineType, shaders::Stages::eNone)) { // ...
             _resources.push_back(dst);
         }
         ++_commandsCount;
@@ -424,10 +427,10 @@ namespace engine::rhi::runtime {
             _currentPass = &_passes.emplace_back(Pass::Type::eTransfer, _commandsCount);
         }
 
-        if (!_currentPass->emplaceBuffer(src.get(), BufferUsageFlags::eTransfer_Src, _pipelineType)) { // ...
+        if (!_currentPass->emplaceBuffer(src.get(), BufferUsageFlags::eTransfer_Src, _pipelineType, shaders::Stages::eNone)) { // ...
             _resources.push_back(src);
         }
-        if (!_currentPass->emplaceBuffer(dst.get(), BufferUsageFlags::eTransfer_Dst, _pipelineType)) { // ...
+        if (!_currentPass->emplaceBuffer(dst.get(), BufferUsageFlags::eTransfer_Dst, _pipelineType, shaders::Stages::eNone)) { // ...
             _resources.push_back(dst);
         }
 
@@ -446,10 +449,10 @@ namespace engine::rhi::runtime {
             _currentPass = &_passes.emplace_back(Pass::Type::eTransfer, _commandsCount);
         }
 
-        if (!_currentPass->emplaceBuffer(src.get(), BufferUsageFlags::eTransfer_Src, _pipelineType)) { // ...
+        if (!_currentPass->emplaceBuffer(src.get(), BufferUsageFlags::eTransfer_Src, _pipelineType, shaders::Stages::eNone)) { // ...
             _resources.push_back(src);
         }
-        _currentPass->images.emplace_back(dst.get(), ImageUsageFlags::eTransfer_Dst, _pipelineType); // ...
+        _currentPass->images.emplace_back(dst.get(), ImageUsageFlags::eTransfer_Dst, _pipelineType, shaders::Stages::eNone); // ...
         ++_commandsCount;
     }
 
@@ -465,9 +468,9 @@ namespace engine::rhi::runtime {
             _currentPass = &_passes.emplace_back(Pass::Type::eTransfer, _commandsCount);
         }
 
-        _currentPass->images.emplace_back(src.get(), ImageUsageFlags::eTransfer_Src, _pipelineType); // ...
+        _currentPass->images.emplace_back(src.get(), ImageUsageFlags::eTransfer_Src, _pipelineType, shaders::Stages::eNone); // ...
 
-        if (!_currentPass->emplaceBuffer(dst.get(), BufferUsageFlags::eTransfer_Dst, _pipelineType)) { // ...
+        if (!_currentPass->emplaceBuffer(dst.get(), BufferUsageFlags::eTransfer_Dst, _pipelineType, shaders::Stages::eNone)) { // ...
             _resources.push_back(dst);
         }
         ++_commandsCount;
@@ -484,9 +487,9 @@ namespace engine::rhi::runtime {
 
         if (_currentPass == nullptr) {
             _currentPass = &_passes.emplace_back(Pass::Type::eTransfer, _commandsCount);
-            _currentPass->images.emplace_back(src.get(), ImageUsageFlags::eTransfer_Src, _pipelineType); // ...
+            _currentPass->images.emplace_back(src.get(), ImageUsageFlags::eTransfer_Src, _pipelineType, shaders::Stages::eNone); // ...
             if (src.get() != dst.get()) {
-                _currentPass->images.emplace_back(dst.get(), ImageUsageFlags::eTransfer_Dst, _pipelineType); // ...
+                _currentPass->images.emplace_back(dst.get(), ImageUsageFlags::eTransfer_Dst, _pipelineType, shaders::Stages::eNone); // ...
             }
         }
 
@@ -507,8 +510,8 @@ namespace engine::rhi::runtime {
             _currentPass = &_passes.emplace_back(Pass::Type::eTransfer, _commandsCount);
         }
 
-        _currentPass->images.emplace_back(src.get(), ImageUsageFlags::eTransfer_Src, _pipelineType); // ...
-        _currentPass->images.emplace_back(dst.get(), ImageUsageFlags::eTransfer_Dst, _pipelineType); // ...
+        _currentPass->images.emplace_back(src.get(), ImageUsageFlags::eTransfer_Src, _pipelineType, shaders::Stages::eNone); // ...
+        _currentPass->images.emplace_back(dst.get(), ImageUsageFlags::eTransfer_Dst, _pipelineType, shaders::Stages::eNone); // ...
         ++_commandsCount;
     }
 

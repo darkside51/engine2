@@ -21,6 +21,41 @@
 #include <cassert>
 #include <utility>
 
+namespace {
+    constexpr VkPipelineStageFlags getPipelineStageFlags(engine::rhi::shaders::Stages stages) noexcept {
+        // maps a bit index of `shaders::Stages` to the matching Vulkan pipeline stage
+        // all ray tracing shader stages collapse into a single pipeline stage bit
+        static constexpr VkPipelineStageFlags kStageFlags[] = {
+            VK_PIPELINE_STAGE_VERTEX_SHADER_BIT,                  // eVertex
+            VK_PIPELINE_STAGE_TESSELLATION_CONTROL_SHADER_BIT,    // eTesselation_Control
+            VK_PIPELINE_STAGE_TESSELLATION_EVALUATION_SHADER_BIT, // eTesselation_Evaluation
+            VK_PIPELINE_STAGE_GEOMETRY_SHADER_BIT,                // eGeometry
+            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,                // eFragment
+            VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,                 // eCompute
+            VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR,         // eRaygen
+            VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR,         // eAny_Hit
+            VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR,         // eClosest_Hit
+            VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR,         // eMiss
+            VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR,         // eIntersection
+            VK_PIPELINE_STAGE_RAY_TRACING_SHADER_BIT_KHR,         // eCallable
+            VK_PIPELINE_STAGE_TASK_SHADER_BIT_EXT,                // eTask
+            VK_PIPELINE_STAGE_MESH_SHADER_BIT_EXT,                // eMesh
+        };
+
+        constexpr uint32_t kStageCount = sizeof(kStageFlags) / sizeof(kStageFlags[0]);
+
+        VkPipelineStageFlags result = 0u;
+        for (uint32_t bits = static_cast<uint32_t>(stages), index = 0u;
+             bits != 0u && index < kStageCount;
+             bits >>= 1u, ++index) {
+            if (bits & 1u) {
+                result |= kStageFlags[index];
+            }
+        }
+        return result;
+    }
+}
+
 namespace engine::vulkan::runtime {
     
     CommandList::CommandList(rhi::runtime::CommandPool * commandPool, rhi::CommandBufferLevel level) :
@@ -85,12 +120,9 @@ namespace engine::vulkan::runtime {
 
         { // pass barriers
             // buffers
-            const VkPipelineStageFlags shaderStage = (pass.type == rhi::runtime::Pass::Type::eRender) 
-                ? VkPipelineStageFlagBits::VK_PIPELINE_STAGE_VERTEX_SHADER_BIT 
-                : VkPipelineStageFlagBits::VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
-
             const auto & buffers = pass.buffers.view();
             for (const auto & buffer : buffers) {
+                const VkPipelineStageFlags stages = getPipelineStageFlags(buffer.stages);
                 auto * vkBuffer = static_cast<vulkan::Buffer*>(buffer.buffer);
                 const auto flags = buffer.flags;
 
@@ -113,13 +145,13 @@ namespace engine::vulkan::runtime {
 
                 // uniform buffers
                 if (rhi::any(flags & (rhi::BufferUsageFlags::eUniform_Buffer | rhi::BufferUsageFlags::eUniform_Texel_Buffer))) {
-                    dstStage |= shaderStage;
+                    dstStage |= stages;
                     accessFlags |= (VkAccessFlagBits::VK_ACCESS_UNIFORM_READ_BIT | VkAccessFlagBits::VK_ACCESS_SHADER_READ_BIT);
                 }
 
                 // storage buffers
                 if (rhi::any(flags & (rhi::BufferUsageFlags::eStorage_Buffer | rhi::BufferUsageFlags::eStorage_Texel_Buffer))) {
-                    dstStage |= shaderStage;
+                    dstStage |= stages;
                     accessFlags |= (buffer.accessFlags & rhi::runtime::StorageAccessFlagBits::eRead)  ? VkAccessFlagBits::VK_ACCESS_SHADER_READ_BIT  : 0;
                     accessFlags |= (buffer.accessFlags & rhi::runtime::StorageAccessFlagBits::eWrite) ? VkAccessFlagBits::VK_ACCESS_SHADER_WRITE_BIT : 0;
                 }
@@ -127,7 +159,6 @@ namespace engine::vulkan::runtime {
                 // indirect buffers
                 if (rhi::any(flags & rhi::BufferUsageFlags::eIndirect_Buffer)) {
                     // todo:
-                    // dstStage |= VkPipelineStageFlagBits::VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT;
                     // accessFlags |= VkAccessFlagBits::VK_ACCESS_INDIRECT_COMMAND_READ_BIT;
                 }
 
@@ -145,6 +176,7 @@ namespace engine::vulkan::runtime {
             // images
             const auto & images = pass.images.view();
             for (const auto & image : images) {
+                const VkPipelineStageFlags stages = getPipelineStageFlags(image.stages);
                 auto * vkImage = static_cast<vulkan::Image*>(image.image);
                 //auto const usage = vkImage->usage();
                 if (rhi::any(image.flags & rhi::ImageUsageFlags::eTransfer_Src)) {
@@ -174,27 +206,19 @@ namespace engine::vulkan::runtime {
                         // 1u
                     );
                 } else if (rhi::any(image.flags & rhi::ImageUsageFlags::eSampled)) {
-                    auto const dstStage = pass.type == rhi::runtime::Pass::Type::eRender ? VkPipelineStageFlagBits::VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | 
-                                                                                        VkPipelineStageFlagBits::VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT :
-                                                                                        VkPipelineStageFlagBits::VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
-
                     vkImage->transition(
                         _barriers, 
                         VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 
-                        dstStage, 
+                        stages, 
                         VkAccessFlagBits::VK_ACCESS_SHADER_READ_BIT, 
                         0u, 0u, 
                         0u, 0u
                     );  
                 } else if (rhi::any(image.flags & rhi::ImageUsageFlags::eStorage)) {
-                    auto const dstStage = pass.type == rhi::runtime::Pass::Type::eRender ? VkPipelineStageFlagBits::VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | 
-                                                                                        VkPipelineStageFlagBits::VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT :
-                                                                                        VkPipelineStageFlagBits::VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
-
                     vkImage->transition(
                         _barriers, 
                         VK_IMAGE_LAYOUT_GENERAL, 
-                        dstStage, 
+                        stages, 
                         VkAccessFlagBits::VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT, 
                         0u, 0u, 
                         0u, 0u
