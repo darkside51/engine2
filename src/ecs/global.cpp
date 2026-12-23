@@ -14,7 +14,6 @@ namespace memory {
     }
 }
 
-
 Entity World::createEntity() {
     if (!_entityStorage.free.empty()) {
         const auto [idx, gen] = _entityStorage.free.back();

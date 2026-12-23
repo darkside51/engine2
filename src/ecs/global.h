@@ -2,6 +2,7 @@
 
 #include "archetype.h"
 #include "chunk.h"
+#include "entity_id_source.h"
 #include "mask.h"
 #include "types.h"
 #include "query.h"

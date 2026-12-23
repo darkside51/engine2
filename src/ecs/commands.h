@@ -25,6 +25,6 @@ namespace engine::ecs {
         CreateEntityCommand(Entity & e) : 
             Command(CommandType::eCreateEntity, sizeof(CreateEntityCommand), alignof(CreateEntityCommand)), 
             entity(e) {}
-    }; 
+    };
 
 }
