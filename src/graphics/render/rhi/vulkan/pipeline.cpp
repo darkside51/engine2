@@ -349,17 +349,32 @@ namespace engine::vulkan {
             }
 
         ///////
+        void Pipeline::assignResourceStages() {
+            size_t i = 0u;
+            auto setsView = _program->setsView();
+            resourceStages.reserve(setsView.size());
+            for (const auto & [setLayout, id] : setsView) {
+                assert(i == id);
+                auto & setStages = resourceStages.emplace_back();
+                for (const auto & l : setLayout.layouts.view()) {
+                    setStages[l.binding] = l.shaderStages;
+                }
+                ++i;
+            }
+        }
+
         Pipeline::Pipeline(Device & device, const GpuProgram & program, const VkComputePipelineCreateInfo & info) : 
             rhi::runtime::Pipeline{rhi::PipelineBindPoint::eCompute},
             layout(info.layout),
             _device(&device), 
             _program(&program) {
-
             auto const allocationCallbacks = device.gpu().getInstance().getAllocationCallbacks();
             if (auto result = vkCreateComputePipelines(device(), device.pipelineCache(), 1, &info, allocationCallbacks, &pipeline); 
                 result != VK_SUCCESS) {
                 LOG_E("vulkan error : compute pipeline create no success!");
             }
+
+            assignResourceStages();
             LOG_I("vulkan: compute pipeline created");
         }
 
@@ -374,6 +389,8 @@ namespace engine::vulkan {
                 LOG_E("vulkan error : graphics pipeline create no success!");
                 return;
             }
+
+            assignResourceStages();
             LOG_I("vulkan: graphics pipeline created");
         }
 

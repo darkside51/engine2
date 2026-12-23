@@ -134,18 +134,18 @@ namespace engine::rhi::runtime {
         void bindVertexBuffer(uint32_t binding, const BufferPtr & buffer, uint32_t offset = 0u) noexcept;
         void bindIndexBuffer(const BufferPtr & buffer, uint32_t offset = 0u, IndexType type = rhi::IndexType::eU32) noexcept;
         
-        void bindBuffer(shaders::Stages stages, uint16_t binding, const BufferPtr & buffer, uint8_t setId = 0u, uint64_t offset = 0u, uint64_t range = kWholeSize64) noexcept;
-        void bindStorageBuffer(shaders::Stages stages, StorageAccessFlags access, uint16_t binding, const BufferPtr & buffer, uint8_t setId = 0u, uint64_t offset = 0u, uint64_t range = kWholeSize64) noexcept;
+        void bindBuffer(uint16_t binding, const BufferPtr & buffer, uint8_t setId = 0u, uint64_t offset = 0u, uint64_t range = kWholeSize64) noexcept;
+        void bindStorageBuffer(StorageAccessFlags access, uint16_t binding, const BufferPtr & buffer, uint8_t setId = 0u, uint64_t offset = 0u, uint64_t range = kWholeSize64) noexcept;
        
-        void bindBufferDynamic(shaders::Stages stages, uint16_t binding, const BufferPtr & buffer, uint8_t setId = 0u, uint64_t offset = 0u, uint64_t range = kWholeSize64) noexcept;
-        void bindStorageBufferDynamic(shaders::Stages stages, StorageAccessFlags access, uint16_t binding, const BufferPtr & buffer, uint8_t setId = 0u, uint64_t offset = 0u, uint64_t range = kWholeSize64) noexcept;
+        void bindBufferDynamic(uint16_t binding, const BufferPtr & buffer, uint8_t setId = 0u, uint64_t offset = 0u, uint64_t range = kWholeSize64) noexcept;
+        void bindStorageBufferDynamic(StorageAccessFlags access, uint16_t binding, const BufferPtr & buffer, uint8_t setId = 0u, uint64_t offset = 0u, uint64_t range = kWholeSize64) noexcept;
         
-        void bindTexelBuffer(shaders::Stages stages, uint16_t binding, const BufferPtr & buffer, Format format, uint8_t setId = 0u, uint64_t offset = 0u, uint64_t range = kWholeSize64) noexcept;
-        void bindStorageTexelBuffer(shaders::Stages stages, StorageAccessFlags access, uint16_t binding, const BufferPtr & buffer, Format format, uint8_t setId = 0u, uint64_t offset = 0u, uint64_t range = kWholeSize64) noexcept;
+        void bindTexelBuffer(uint16_t binding, const BufferPtr & buffer, Format format, uint8_t setId = 0u, uint64_t offset = 0u, uint64_t range = kWholeSize64) noexcept;
+        void bindStorageTexelBuffer(StorageAccessFlags access, uint16_t binding, const BufferPtr & buffer, Format format, uint8_t setId = 0u, uint64_t offset = 0u, uint64_t range = kWholeSize64) noexcept;
         
-        void bindImage(shaders::Stages stages, uint16_t binding, const ImagePtr & image, std::optional<rhi::SamplerValue> sampler, uint8_t setId = 0u,
+        void bindImage(uint16_t binding, const ImagePtr & image, std::optional<rhi::SamplerValue> sampler, uint8_t setId = 0u,
              ImageAspectFlags aspectFlags = ImageAspectFlags::eColor, ImageViewType viewType = ImageViewType::eType_2D) noexcept;
-        void bindStorageImage(shaders::Stages stages, uint16_t binding, const ImagePtr & image, std::optional<rhi::SamplerValue> sampler, uint8_t setId = 0u,
+        void bindStorageImage(uint16_t binding, const ImagePtr & image, std::optional<rhi::SamplerValue> sampler, uint8_t setId = 0u,
              ImageAspectFlags aspectFlags = ImageAspectFlags::eColor, ImageViewType viewType = ImageViewType::eType_2D) noexcept;
         
         void bindSampler(uint16_t binding, const rhi::SamplerValue & sampler, uint8_t setId = 0u) noexcept;

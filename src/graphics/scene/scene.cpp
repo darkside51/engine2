@@ -1045,22 +1045,22 @@ namespace engine::scene {
         assert(pipeline != nullptr);
 
         commandList.bindPipeline(pipeline);
-        commandList.bindStorageTexelBuffer(rhi::shaders::Stages::eCompute, rhi::runtime::StorageAccessFlagBits::eWrite, 0u, _computedVertices[frame], rhi::Format::eR32G32B32A32_Sfloat, 0u, 0u);
-        commandList.bindStorageTexelBuffer(rhi::shaders::Stages::eCompute, rhi::runtime::StorageAccessFlagBits::eWrite, 1u, _computedNormals[frame], rhi::Format::eR8G8B8A8_Snorm, 0u, 0u);
-        commandList.bindStorageTexelBuffer(rhi::shaders::Stages::eCompute, rhi::runtime::StorageAccessFlagBits::eWrite, 2u, _computedTangents[frame], rhi::Format::eR8G8B8A8_Snorm, 0u, 0u);
+        commandList.bindStorageTexelBuffer(rhi::runtime::StorageAccessFlagBits::eWrite, 0u, _computedVertices[frame], rhi::Format::eR32G32B32A32_Sfloat, 0u, 0u);
+        commandList.bindStorageTexelBuffer(rhi::runtime::StorageAccessFlagBits::eWrite, 1u, _computedNormals[frame], rhi::Format::eR8G8B8A8_Snorm, 0u, 0u);
+        commandList.bindStorageTexelBuffer(rhi::runtime::StorageAccessFlagBits::eWrite, 2u, _computedTangents[frame], rhi::Format::eR8G8B8A8_Snorm, 0u, 0u);
 
-        commandList.bindStorageBuffer(rhi::shaders::Stages::eCompute, rhi::runtime::StorageAccessFlagBits::eRead, 0u, (*_meshSkeletalTransforms)(frame), 1u, 0u);
-        commandList.bindStorageBuffer(rhi::shaders::Stages::eCompute, rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_meshTransformIndices)(frame), 1u, 0u);
-        commandList.bindStorageBuffer(rhi::shaders::Stages::eCompute, rhi::runtime::StorageAccessFlagBits::eRead, 2u, (*_skeletonIds)(frame), 1u, 0u);
+        commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 0u, (*_meshSkeletalTransforms)(frame), 1u, 0u);
+        commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_meshTransformIndices)(frame), 1u, 0u);
+        commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 2u, (*_skeletonIds)(frame), 1u, 0u);
 
         auto computesDataIndex = dataIndex;
         if (skeletal) {
-            commandList.bindStorageBuffer(rhi::shaders::Stages::eCompute, rhi::runtime::StorageAccessFlagBits::eRead, 0u, mesh.getUniqueIndices().buffer, 2u, 0u);
-            commandList.bindTexelBuffer(rhi::shaders::Stages::eCompute, 1u, mesh.getAttribute(mesh::Semantic::ePosition).buffer, rhi::Format::eR16G16B16A16_Sfloat, 2u);
-            commandList.bindTexelBuffer(rhi::shaders::Stages::eCompute, 2u, mesh.getAttribute(mesh::Semantic::eNormal).buffer, rhi::Format::eR8G8B8A8_Snorm, 2u);
-            commandList.bindTexelBuffer(rhi::shaders::Stages::eCompute, 3u, mesh.getAttribute(mesh::Semantic::eJoints).buffer, rhi::Format::eR8G8B8A8_Unorm, 2u);
-            commandList.bindTexelBuffer(rhi::shaders::Stages::eCompute, 4u, mesh.getAttribute(mesh::Semantic::eWeights).buffer, rhi::Format::eR16G16B16A16_Sfloat, 2u);
-            commandList.bindTexelBuffer(rhi::shaders::Stages::eCompute, 5u, mesh.getAttribute(mesh::Semantic::eTangent).buffer, rhi::Format::eR8G8B8A8_Snorm, 2u);
+            commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 0u, mesh.getUniqueIndices().buffer, 2u, 0u);
+            commandList.bindTexelBuffer(1u, mesh.getAttribute(mesh::Semantic::ePosition).buffer, rhi::Format::eR16G16B16A16_Sfloat, 2u);
+            commandList.bindTexelBuffer(2u, mesh.getAttribute(mesh::Semantic::eNormal).buffer, rhi::Format::eR8G8B8A8_Snorm, 2u);
+            commandList.bindTexelBuffer(3u, mesh.getAttribute(mesh::Semantic::eJoints).buffer, rhi::Format::eR8G8B8A8_Unorm, 2u);
+            commandList.bindTexelBuffer(4u, mesh.getAttribute(mesh::Semantic::eWeights).buffer, rhi::Format::eR16G16B16A16_Sfloat, 2u);
+            commandList.bindTexelBuffer(5u, mesh.getAttribute(mesh::Semantic::eTangent).buffer, rhi::Format::eR8G8B8A8_Snorm, 2u);
         }
 
         for (; it != end; ++it, ++i) {
@@ -1125,12 +1125,12 @@ namespace engine::scene {
 
                 if (skeletal && computesDataIndex != dataIndex) {
                     computesDataIndex = dataIndex;
-                    commandList.bindStorageBuffer(rhi::shaders::Stages::eCompute, rhi::runtime::StorageAccessFlagBits::eRead, 0u, mesh2.getUniqueIndices().buffer, 2u, 0u);
-                    commandList.bindTexelBuffer(rhi::shaders::Stages::eCompute, 1u, mesh2.getAttribute(mesh::Semantic::ePosition).buffer, rhi::Format::eR16G16B16A16_Sfloat, 2u);
-                    commandList.bindTexelBuffer(rhi::shaders::Stages::eCompute, 2u, mesh2.getAttribute(mesh::Semantic::eNormal).buffer, rhi::Format::eR8G8B8A8_Snorm, 2u);
-                    commandList.bindTexelBuffer(rhi::shaders::Stages::eCompute, 3u, mesh2.getAttribute(mesh::Semantic::eJoints).buffer, rhi::Format::eR8G8B8A8_Unorm, 2u);
-                    commandList.bindTexelBuffer(rhi::shaders::Stages::eCompute, 4u, mesh2.getAttribute(mesh::Semantic::eWeights).buffer, rhi::Format::eR16G16B16A16_Sfloat, 2u);
-                    commandList.bindTexelBuffer(rhi::shaders::Stages::eCompute, 5u, mesh2.getAttribute(mesh::Semantic::eTangent).buffer, rhi::Format::eR8G8B8A8_Snorm, 2u);
+                    commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 0u, mesh2.getUniqueIndices().buffer, 2u, 0u);
+                    commandList.bindTexelBuffer(1u, mesh2.getAttribute(mesh::Semantic::ePosition).buffer, rhi::Format::eR16G16B16A16_Sfloat, 2u);
+                    commandList.bindTexelBuffer(2u, mesh2.getAttribute(mesh::Semantic::eNormal).buffer, rhi::Format::eR8G8B8A8_Snorm, 2u);
+                    commandList.bindTexelBuffer(3u, mesh2.getAttribute(mesh::Semantic::eJoints).buffer, rhi::Format::eR8G8B8A8_Unorm, 2u);
+                    commandList.bindTexelBuffer(4u, mesh2.getAttribute(mesh::Semantic::eWeights).buffer, rhi::Format::eR16G16B16A16_Sfloat, 2u);
+                    commandList.bindTexelBuffer(5u, mesh2.getAttribute(mesh::Semantic::eTangent).buffer, rhi::Format::eR8G8B8A8_Snorm, 2u);
                 }
             } else {
                 ++count;
@@ -1652,19 +1652,19 @@ namespace engine::scene {
             commandList.bindPipeline(pipeline);
             commandList.bindVertexBuffer(0u, vertexBuffer, 0u);
             commandList.bindIndexBuffer(indexBuffer, 0u, rhi::IndexType::eU32);
-            commandList.bindImage(rhi::shaders::Stages::eFragment, 1u, image, sprite.getFilter() == SpriteTextureFilter::eLinear ? _linearSampler : _nearestSampler);
+            commandList.bindImage(1u, image, sprite.getFilter() == SpriteTextureFilter::eLinear ? _linearSampler : _nearestSampler);
 
             uint8_t imageSlot = 1u;
             for (const auto & [imgHandler, viewType] : sprite.getSubImages()) {
                 if (imgHandler == nullptr) {
                     break;
                 }
-                commandList.bindImage(rhi::shaders::Stages::eFragment, ++imageSlot, imgHandler->image, 
+                commandList.bindImage(++imageSlot, imgHandler->image, 
                     sprite.getFilter() == SpriteTextureFilter::eLinear ? _linearSampler : _nearestSampler, 
                     0u, rhi::ImageAspectFlags::eColor, viewType);
             }
 
-            commandList.bindBuffer(rhi::shaders::Stages::eVertex | rhi::shaders::Stages::eFragment, 0u, (*_viewParamsUniformBuffer)(frame), 0u, _currentViewParamsBufferOffset);
+            commandList.bindBuffer(0u, (*_viewParamsUniformBuffer)(frame), 0u, _currentViewParamsBufferOffset);
             //commandList.pushConstants(rhi::shaders::Stages::eVertex, 0u, sizeof(mat4f), &viewParams.cameraTransform);
 
             commandList.drawIndexed(batchIndicesCount, 1u, idxOffset);
@@ -1701,14 +1701,14 @@ void Scene::drawMeshes2Shadow(rhi::runtime::CommandList & commandList, uint8_t f
         assert(pipeline != nullptr);
         commandList.bindPipeline(pipeline);
 
-        commandList.bindBuffer(rhi::shaders::Stages::eVertex, 0u, (*_viewParamsUniformBuffer)(frame), 0u, _currentViewParamsBufferOffset);
+        commandList.bindBuffer(0u, (*_viewParamsUniformBuffer)(frame), 0u, _currentViewParamsBufferOffset);
 
         if (skeletal) {
-            commandList.bindStorageTexelBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 0u, _computedVertices[frame], rhi::Format::eR32G32B32A32_Sfloat, 1u, 0u);
-            commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_skeletonIds)(frame), 1u, 0u);
+            commandList.bindStorageTexelBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 0u, _computedVertices[frame], rhi::Format::eR32G32B32A32_Sfloat, 1u, 0u);
+            commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_skeletonIds)(frame), 1u, 0u);
         } else {
-            commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 0u, (*_meshTransforms)(frame), 1u, 0u);
-            commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_meshTransformIndices)(frame), 1u, 0u);
+            commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 0u, (*_meshTransforms)(frame), 1u, 0u);
+            commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_meshTransformIndices)(frame), 1u, 0u);
         }
 
         for (auto it = currentIt + 1u; it != end; ++it) {
@@ -1747,16 +1747,16 @@ void Scene::drawMeshes2Shadow(rhi::runtime::CommandList & commandList, uint8_t f
                     const auto & pipeline = pipelinesManager.getGraphicsPipeline(currentPipelineIdx);
                     assert(pipeline != nullptr);
                     commandList.bindPipeline(pipeline);
-                    commandList.bindBuffer(rhi::shaders::Stages::eVertex, 0u, (*_viewParamsUniformBuffer)(frame), 0u, _currentViewParamsBufferOffset);
+                    commandList.bindBuffer(0u, (*_viewParamsUniformBuffer)(frame), 0u, _currentViewParamsBufferOffset);
                 }
 
                 if (currentSkeletal != skeletal || pipelineChanged) {
                     if (currentSkeletal) {
-                        commandList.bindStorageTexelBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 0u, _computedVertices[frame], rhi::Format::eR32G32B32A32_Sfloat, 1u, 0u);
-                        commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_skeletonIds)(frame), 1u, 0u);
+                        commandList.bindStorageTexelBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 0u, _computedVertices[frame], rhi::Format::eR32G32B32A32_Sfloat, 1u, 0u);
+                        commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_skeletonIds)(frame), 1u, 0u);
                     } else {
-                        commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 0u, (*_meshTransforms)(frame), 1u, 0u);
-                        commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_meshTransformIndices)(frame), 1u, 0u);
+                        commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 0u, (*_meshTransforms)(frame), 1u, 0u);
+                        commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_meshTransformIndices)(frame), 1u, 0u);
                     }
                 }
 
@@ -1821,14 +1821,14 @@ void Scene::drawMeshes2Shadow(rhi::runtime::CommandList & commandList, uint8_t f
             const auto & pipeline = pipelinesManager.getGraphicsPipeline(pipelineIdx);
             assert(pipeline != nullptr);
             commandList.bindPipeline(pipeline);
-            commandList.bindBuffer(rhi::shaders::Stages::eVertex, 0u, (*_viewParamsUniformBuffer)(frame), 0u, _currentViewParamsBufferOffset);
+            commandList.bindBuffer(0u, (*_viewParamsUniformBuffer)(frame), 0u, _currentViewParamsBufferOffset);
             
             if (skeletal) {
-                commandList.bindStorageTexelBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 0u, _computedVertices[frame], rhi::Format::eR32G32B32A32_Sfloat, 1u, 0u);
-                commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_colorIdSkeletalMeshesIds)(frame), 1u, 0u);
+                commandList.bindStorageTexelBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 0u, _computedVertices[frame], rhi::Format::eR32G32B32A32_Sfloat, 1u, 0u);
+                commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_colorIdSkeletalMeshesIds)(frame), 1u, 0u);
             } else {
-                commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 0u, (*_meshTransforms)(frame), 1u, 0u);
-                commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_colorIdMeshesIds)(frame), 1u, 0u);
+                commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 0u, (*_meshTransforms)(frame), 1u, 0u);
+                commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_colorIdMeshesIds)(frame), 1u, 0u);
             }
         }
 
@@ -1849,14 +1849,14 @@ void Scene::drawMeshes2Shadow(rhi::runtime::CommandList & commandList, uint8_t f
                 const auto & pipeline = pipelinesManager.getGraphicsPipeline(currentPipelineIdx);
                 assert(pipeline != nullptr);
                 commandList.bindPipeline(pipeline);
-                commandList.bindBuffer(rhi::shaders::Stages::eVertex, 0u, (*_viewParamsUniformBuffer)(frame), 0u, _currentViewParamsBufferOffset);
+                commandList.bindBuffer(0u, (*_viewParamsUniformBuffer)(frame), 0u, _currentViewParamsBufferOffset);
                 
                 if (currentSkeletal) {
-                    commandList.bindStorageTexelBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 0u, _computedVertices[frame], rhi::Format::eR32G32B32A32_Sfloat, 1u, 0u);
-                    commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_colorIdSkeletalMeshesIds)(frame), 1u, 0u);
+                    commandList.bindStorageTexelBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 0u, _computedVertices[frame], rhi::Format::eR32G32B32A32_Sfloat, 1u, 0u);
+                    commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_colorIdSkeletalMeshesIds)(frame), 1u, 0u);
                 } else {
-                    commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 0u, (*_meshTransforms)(frame), 1u, 0u);
-                    commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_colorIdMeshesIds)(frame), 1u, 0u);
+                    commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 0u, (*_meshTransforms)(frame), 1u, 0u);
+                    commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_colorIdMeshesIds)(frame), 1u, 0u);
                 }
 
                 pipelineIdx = currentPipelineIdx;
@@ -1896,16 +1896,16 @@ void Scene::drawMeshes2Shadow(rhi::runtime::CommandList & commandList, uint8_t f
                     const auto & pipeline = pipelinesManager.getGraphicsPipeline(currentPipelineIdx);
                     assert(pipeline != nullptr);
                     commandList.bindPipeline(pipeline);
-                    commandList.bindBuffer(rhi::shaders::Stages::eVertex, 0u, (*_viewParamsUniformBuffer)(frame), 0u, _currentViewParamsBufferOffset);
+                    commandList.bindBuffer(0u, (*_viewParamsUniformBuffer)(frame), 0u, _currentViewParamsBufferOffset);
                 }
 
                 if (currentSkeletal != skeletal || pipelineChanged) {
                     if (currentSkeletal) {
-                        commandList.bindStorageTexelBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 0u, _computedVertices[frame], rhi::Format::eR32G32B32A32_Sfloat, 1u, 0u);
-                        commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_colorIdSkeletalMeshesIds)(frame), 1u, 0u);
+                        commandList.bindStorageTexelBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 0u, _computedVertices[frame], rhi::Format::eR32G32B32A32_Sfloat, 1u, 0u);
+                        commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_colorIdSkeletalMeshesIds)(frame), 1u, 0u);
                     } else {
-                        commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 0u, (*_meshTransforms)(frame), 1u, 0u);
-                        commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_colorIdMeshesIds)(frame), 1u, 0u);
+                        commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 0u, (*_meshTransforms)(frame), 1u, 0u);
+                        commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_colorIdMeshesIds)(frame), 1u, 0u);
                     }
                 }
 
@@ -1981,10 +1981,10 @@ void Scene::drawMeshes2Shadow(rhi::runtime::CommandList & commandList, uint8_t f
             assert(image4 != nullptr);
 
             // textures change more often than storage buffers - setId #2u used
-            commandList.bindImage(rhi::shaders::Stages::eFragment, 0u, image->image, _linearSampler, 2u); 
-            commandList.bindImage(rhi::shaders::Stages::eFragment, 1u, image2->image, _linearSampler, 2u);
-            commandList.bindImage(rhi::shaders::Stages::eFragment, 2u, image3->image, _linearSampler, 2u);
-            commandList.bindImage(rhi::shaders::Stages::eFragment, 3u, image4->image, _linearSampler, 2u);
+            commandList.bindImage(0u, image->image, _linearSampler, 2u); 
+            commandList.bindImage(1u, image2->image, _linearSampler, 2u);
+            commandList.bindImage(2u, image3->image, _linearSampler, 2u);
+            commandList.bindImage(3u, image4->image, _linearSampler, 2u);
             uniform.color = material.baseColorFactor;
             uniform.emissive = vec4f{material.emissiveFactor, 0.0f};
             uniform.metalicRoughnessAlphaCut = vec4f(material.metallicFactor, material.roughnessFactor, material.alphaCutoff, 1.0f);
@@ -1997,16 +1997,16 @@ void Scene::drawMeshes2Shadow(rhi::runtime::CommandList & commandList, uint8_t f
         assert(pipeline != nullptr);
         
         commandList.bindPipeline(pipeline);
-        commandList.bindBuffer(rhi::shaders::Stages::eVertex | rhi::shaders::Stages::eFragment, 0u, (*_viewParamsUniformBuffer)(frame), 0u, _currentViewParamsBufferOffset);
+        commandList.bindBuffer(0u, (*_viewParamsUniformBuffer)(frame), 0u, _currentViewParamsBufferOffset);
 
         if (skeletal) {
-            commandList.bindStorageTexelBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 0u, _computedVertices[frame], rhi::Format::eR32G32B32A32_Sfloat, 1u, 0u);
-            commandList.bindStorageTexelBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 1u, _computedNormals[frame], rhi::Format::eR8G8B8A8_Snorm, 1u, 0u);
-            commandList.bindStorageTexelBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 2u, _computedTangents[frame], rhi::Format::eR8G8B8A8_Snorm, 1u, 0u);
-            commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 3u, (*_skeletonIds)(frame), 1u, 0u);
+            commandList.bindStorageTexelBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 0u, _computedVertices[frame], rhi::Format::eR32G32B32A32_Sfloat, 1u, 0u);
+            commandList.bindStorageTexelBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 1u, _computedNormals[frame], rhi::Format::eR8G8B8A8_Snorm, 1u, 0u);
+            commandList.bindStorageTexelBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 2u, _computedTangents[frame], rhi::Format::eR8G8B8A8_Snorm, 1u, 0u);
+            commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 3u, (*_skeletonIds)(frame), 1u, 0u);
         } else {
-            commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 0u, (*_meshTransforms)(frame), 1u, 0u);
-            commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_meshTransformIndices)(frame), 1u, 0u);
+            commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 0u, (*_meshTransforms)(frame), 1u, 0u);
+            commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_meshTransformIndices)(frame), 1u, 0u);
         }
 
         uniform.offset.x = skeletal ? skeletonsOffset : offset;
@@ -2049,7 +2049,7 @@ void Scene::drawMeshes2Shadow(rhi::runtime::CommandList & commandList, uint8_t f
                     const auto & pipeline = pipelinesManager.getGraphicsPipeline(currentPipelineIdx);
                     assert(pipeline != nullptr);
                     commandList.bindPipeline(pipeline);
-                    commandList.bindBuffer(rhi::shaders::Stages::eVertex | rhi::shaders::Stages::eFragment, 0u, (*_viewParamsUniformBuffer)(frame), 0u, _currentViewParamsBufferOffset);
+                    commandList.bindBuffer(0u, (*_viewParamsUniformBuffer)(frame), 0u, _currentViewParamsBufferOffset);
                 }
 
                 if (pipelineChanged || materialChanged) {
@@ -2063,13 +2063,13 @@ void Scene::drawMeshes2Shadow(rhi::runtime::CommandList & commandList, uint8_t f
 
                 if (currentSkeletal != skeletal || pipelineChanged) {
                     if (currentSkeletal) {
-                        commandList.bindStorageTexelBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 0u, _computedVertices[frame], rhi::Format::eR32G32B32A32_Sfloat, 1u, 0u);
-                        commandList.bindStorageTexelBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 1u, _computedNormals[frame], rhi::Format::eR8G8B8A8_Snorm, 1u, 0u);
-                        commandList.bindStorageTexelBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 2u, _computedTangents[frame], rhi::Format::eR8G8B8A8_Snorm, 1u, 0u);
-                        commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 3u, (*_skeletonIds)(frame), 1u, 0u);
+                        commandList.bindStorageTexelBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 0u, _computedVertices[frame], rhi::Format::eR32G32B32A32_Sfloat, 1u, 0u);
+                        commandList.bindStorageTexelBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 1u, _computedNormals[frame], rhi::Format::eR8G8B8A8_Snorm, 1u, 0u);
+                        commandList.bindStorageTexelBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 2u, _computedTangents[frame], rhi::Format::eR8G8B8A8_Snorm, 1u, 0u);
+                        commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 3u, (*_skeletonIds)(frame), 1u, 0u);
                     } else {
-                        commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 0u, (*_meshTransforms)(frame), 1u, 0u);
-                        commandList.bindStorageBuffer(rhi::shaders::Stages::eVertex, rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_meshTransformIndices)(frame), 1u, 0u);
+                        commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 0u, (*_meshTransforms)(frame), 1u, 0u);
+                        commandList.bindStorageBuffer(rhi::runtime::StorageAccessFlagBits::eRead, 1u, (*_meshTransformIndices)(frame), 1u, 0u);
                     }
                 }
 
@@ -2138,8 +2138,8 @@ void Scene::drawMeshes2Shadow(rhi::runtime::CommandList & commandList, uint8_t f
             assert(image2 != nullptr);
 
             // textures change more often than storage buffers - setId #2u used
-            commandList.bindImage(rhi::shaders::Stages::eFragment, 0u, image->image, _linearSampler, 2u);
-            commandList.bindImage(rhi::shaders::Stages::eFragment, 1u, image2->image, _linearSampler, 2u); 
+            commandList.bindImage(0u, image->image, _linearSampler, 2u);
+            commandList.bindImage(1u, image2->image, _linearSampler, 2u); 
             uniform.color = material.baseColorFactor;
             uniform.emissive = vec4f{material.emissiveFactor, 0.0f};
         };
@@ -2151,15 +2151,15 @@ void Scene::drawMeshes2Shadow(rhi::runtime::CommandList & commandList, uint8_t f
         assert(pipeline != nullptr);
         commandList.bindPipeline(pipeline);
         
-        commandList.bindBuffer(rhi::shaders::Stages::eVertex | rhi::shaders::Stages::eFragment, 0u, (*_viewParamsUniformBuffer)(frame), 0u, _currentViewParamsBufferOffset);
+        commandList.bindBuffer(0u, (*_viewParamsUniformBuffer)(frame), 0u, _currentViewParamsBufferOffset);
 
         applyMaterial(materialIndex);
         commandList.pushConstants(rhi::shaders::Stages::eVertex | rhi::shaders::Stages::eFragment, 0u, sizeof(Uniform), &uniform);
 
         if (skeletal) {
-            commandList.bindBuffer(rhi::shaders::Stages::eVertex, 0u, (*_meshSkeletalTransforms)(frame), 1u, 0u);
+            commandList.bindBuffer(0u, (*_meshSkeletalTransforms)(frame), 1u, 0u);
         } else {
-            commandList.bindBuffer(rhi::shaders::Stages::eVertex, 0u, (*_meshTransforms)(frame), 1u, 0u);
+            commandList.bindBuffer(0u, (*_meshTransforms)(frame), 1u, 0u);
         }
         
         for (; it != end; ++it, ++i) {
@@ -2204,9 +2204,9 @@ void Scene::drawMeshes2Shadow(rhi::runtime::CommandList & commandList, uint8_t f
 
                 if (currentSkeletal != skeletal || pipelineChanged) {
                     if (currentSkeletal) {
-                        commandList.bindBuffer(rhi::shaders::Stages::eVertex, 0u, (*_meshSkeletalTransforms)(frame), 1u, 0u);
+                        commandList.bindBuffer(0u, (*_meshSkeletalTransforms)(frame), 1u, 0u);
                     } else {
-                        commandList.bindBuffer(rhi::shaders::Stages::eVertex, 0u, (*_meshTransforms)(frame), 1u, 0u);
+                        commandList.bindBuffer(0u, (*_meshTransforms)(frame), 1u, 0u);
                     }
                 }
 

@@ -189,6 +189,8 @@ public:
     explicit Pipeline(PipelineBindPoint p) : bindPoint(p) {}
     
     PipelineBindPoint bindPoint = PipelineBindPoint::eCompute;
+
+    stl::vector<dynamic_array<shaders::Stages, shaders::BindingSetLayout::kMaxBindingsInSetOnStack>> resourceStages;
 };
 
 class PipelinesManager {

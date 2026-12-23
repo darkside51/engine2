@@ -9,6 +9,10 @@ namespace engine::rhi::runtime {
         Buffer * buffer, BufferUsageFlags flags, PipelineBindPoint pipelineType,
         shaders::Stages stages, uint64_t offset, uint64_t size, StorageAccessFlags accessFlags
     ) {
+        // if (stages == shaders::Stages::eNone) [[unlikely]] {
+        //     return;
+        // }
+
         bool hasBuffer = false;
         const auto view = buffers.view();
         auto it = stl::find_if(view.begin(), view.end(), [&](const auto & b) noexcept {
@@ -33,6 +37,10 @@ namespace engine::rhi::runtime {
         PipelineBindPoint pipelineType,
         shaders::Stages stages
     ) {
+        // if (stages == shaders::Stages::eNone) [[unlikely]] {
+        //     return;
+        // }
+
         // todo: complete impl and use it!
         bool hasImage = false;
         const auto view = images.view();
@@ -250,10 +258,11 @@ namespace engine::rhi::runtime {
         }
     }
 
-    void CommandList::bindBuffer(shaders::Stages stages, uint16_t binding, const BufferPtr & buffer, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
+    void CommandList::bindBuffer(uint16_t binding, const BufferPtr & buffer, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
         // no check it with state, correct check into record function!
         _commands->create<BindBufferCommand>(binding, buffer.get(), setId, offset, range, false);
 
+        const shaders::Stages stages = _state.pipeline->resourceStages[setId][binding];
         if (!_currentPass->emplaceBuffer(buffer.get(), BufferUsageFlags::eUniform_Buffer,
             _pipelineType, stages, offset, range, StorageAccessFlagBits::eRead)) { // not only uniform, correct usage check into implementation of commandlist
             _resources.push_back(buffer);
@@ -261,10 +270,11 @@ namespace engine::rhi::runtime {
         ++_commandsCount;
     }
 
-    void CommandList::bindStorageBuffer(shaders::Stages stages, StorageAccessFlags access, uint16_t binding, const BufferPtr & buffer, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
+    void CommandList::bindStorageBuffer(StorageAccessFlags access, uint16_t binding, const BufferPtr & buffer, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
         // no check it with state, correct check into record function!
         _commands->create<BindBufferCommand>(binding, buffer.get(), setId, offset, range, false);
 
+        const shaders::Stages stages = _state.pipeline->resourceStages[setId][binding];
         if (!_currentPass->emplaceBuffer(buffer.get(), BufferUsageFlags::eStorage_Buffer,
             _pipelineType, stages, offset, range, access)) { // not only uniform, correct usage check into implementation of commandlist
             _resources.push_back(buffer);
@@ -272,10 +282,11 @@ namespace engine::rhi::runtime {
         ++_commandsCount;
     }
 
-    void CommandList::bindBufferDynamic(shaders::Stages stages, uint16_t binding, const BufferPtr & buffer, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
+    void CommandList::bindBufferDynamic(uint16_t binding, const BufferPtr & buffer, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
         // no check it with state, correct check into record function!
         _commands->create<BindBufferCommand>(binding, buffer.get(), setId, offset, range, true);
 
+        const shaders::Stages stages = _state.pipeline->resourceStages[setId][binding];
         if (!_currentPass->emplaceBuffer(buffer.get(), BufferUsageFlags::eUniform_Buffer,
             _pipelineType, stages, offset, range, StorageAccessFlagBits::eRead)) { // not only uniform, correct usage check into implementation of commandlist
             _resources.push_back(buffer);
@@ -283,10 +294,11 @@ namespace engine::rhi::runtime {
         ++_commandsCount;
     }
 
-    void CommandList::bindStorageBufferDynamic(shaders::Stages stages, StorageAccessFlags access, uint16_t binding, const BufferPtr & buffer, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
+    void CommandList::bindStorageBufferDynamic(StorageAccessFlags access, uint16_t binding, const BufferPtr & buffer, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
         // no check it with state, correct check into record function!
         _commands->create<BindBufferCommand>(binding, buffer.get(), setId, offset, range, true);
 
+        const shaders::Stages stages = _state.pipeline->resourceStages[setId][binding];
         if (!_currentPass->emplaceBuffer(buffer.get(), BufferUsageFlags::eStorage_Buffer,
             _pipelineType, stages, offset, range, access)) { // not only uniform, correct usage check into implementation of commandlist
             _resources.push_back(buffer);
@@ -294,9 +306,10 @@ namespace engine::rhi::runtime {
         ++_commandsCount;
     }
 
-    void CommandList::bindTexelBuffer(shaders::Stages stages, uint16_t binding, const BufferPtr & buffer, Format format, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
+    void CommandList::bindTexelBuffer(uint16_t binding, const BufferPtr & buffer, Format format, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
         _commands->create<BindTexelBufferCommand>(binding, buffer.get(), format, setId, offset, range);
 
+        const shaders::Stages stages = _state.pipeline->resourceStages[setId][binding];
         if (!_currentPass->emplaceBuffer(buffer.get(), BufferUsageFlags::eUniform_Texel_Buffer,
             _pipelineType, stages, offset, range, StorageAccessFlagBits::eRead)) { // ...
             _resources.push_back(buffer);
@@ -304,9 +317,10 @@ namespace engine::rhi::runtime {
         ++_commandsCount;
     }
 
-    void CommandList::bindStorageTexelBuffer(shaders::Stages stages, StorageAccessFlags access, uint16_t binding, const BufferPtr & buffer, Format format, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
+    void CommandList::bindStorageTexelBuffer(StorageAccessFlags access, uint16_t binding, const BufferPtr & buffer, Format format, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
         _commands->create<BindTexelBufferCommand>(binding, buffer.get(), format, setId, offset, range);
 
+        const shaders::Stages stages = _state.pipeline->resourceStages[setId][binding];
         if (!_currentPass->emplaceBuffer(buffer.get(), BufferUsageFlags::eStorage_Texel_Buffer,
             _pipelineType, stages, offset, range, access)) { // ...
             _resources.push_back(buffer);
@@ -314,22 +328,30 @@ namespace engine::rhi::runtime {
         ++_commandsCount;
     }
 
-    void CommandList::bindImage(shaders::Stages stages, uint16_t binding, const ImagePtr & image, std::optional<rhi::SamplerValue> sampler, uint8_t setId, 
+    void CommandList::bindImage(uint16_t binding, const ImagePtr & image, std::optional<rhi::SamplerValue> sampler, uint8_t setId, 
         ImageAspectFlags aspectFlags, ImageViewType viewType) noexcept {
         // no check it with state, correct check into record function!
+        const shaders::Stages stages = _state.pipeline->resourceStages[setId][binding];
+        if (stages == shaders::Stages::eNone) [[unlikely]] {
+            return;
+        }
+
         _resources.push_back(image);
         _commands->create<BindImageSamplerCommand>(viewType, aspectFlags, binding, image.get(), sampler, setId);
-
         _currentPass->images.emplace_back(image.get(), ImageUsageFlags::eSampled, _pipelineType, stages);  // ...
         ++_commandsCount;
     }
 
-    void CommandList::bindStorageImage(shaders::Stages stages, uint16_t binding, const ImagePtr & image, std::optional<rhi::SamplerValue> sampler, uint8_t setId, 
+    void CommandList::bindStorageImage(uint16_t binding, const ImagePtr & image, std::optional<rhi::SamplerValue> sampler, uint8_t setId, 
         ImageAspectFlags aspectFlags, ImageViewType viewType) noexcept {
         // no check it with state, correct check into record function!
+        const shaders::Stages stages = _state.pipeline->resourceStages[setId][binding];
+        if (stages == shaders::Stages::eNone) [[unlikely]] {
+            return;
+        }
+
         _resources.push_back(image);
         _commands->create<BindImageSamplerCommand>(viewType, aspectFlags, binding, image.get(), sampler, setId);
-
         _currentPass->images.emplace_back(image.get(), ImageUsageFlags::eStorage, _pipelineType, stages);  // ...
         ++_commandsCount;
     }

@@ -191,6 +191,8 @@ namespace engine::vulkan {
         const rhi::shaders::BindingSetLayout * getLayout(uint8_t setId) const noexcept;
 
     private:
+        void assignResourceStages();
+
         Device * _device = nullptr;
         const GpuProgram * _program = nullptr;
     };
