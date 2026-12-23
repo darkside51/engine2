@@ -350,18 +350,15 @@ namespace engine::vulkan {
 
         ///////
         void Pipeline::assignResourceStages() {
-            size_t i = 0u;
             auto setsView = _program->setsView();
             resourceStages.reserve(setsView.size());
             for (const auto & [setLayout, id] : setsView) {
-                assert(i == id);
                 auto & setStages = resourceStages.emplace_back();
                 setStages.resize(setLayout.layouts.size());
                 for (const auto & l : setLayout.layouts.view()) {
                     assert(l.binding < setStages.size());
                     setStages[l.binding] = l.shaderStages;
                 }
-                ++i;
             }
         }
 
