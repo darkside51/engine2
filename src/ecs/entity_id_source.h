@@ -44,6 +44,11 @@ public:
         _free.push_back(freed);
     }
 
+    Entity alloc_one_no_lock() noexcept {
+        if (!_free.empty()) { auto e = _free.back(); _free.pop_back(); return e; }
+        return Entity{ _nextIndex.fetch_add(1u, std::memory_order_relaxed), 0u };
+    }
+
     void recycle_batch_no_lock(const Entity * e, size_t n) noexcept { // must be called from world::flush only!
         _free.insert(_free.end(), e, e + n);
     }

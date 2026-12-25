@@ -260,6 +260,10 @@ namespace engine::rhi::runtime {
 
     void CommandList::bindBuffer(uint16_t binding, const BufferPtr & buffer, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
         // no check it with state, correct check into record function!
+        if constexpr (kForcedUseDynamicDescriptors) {
+            return bindBufferDynamic(binding, buffer, setId, offset, range);
+        }
+
         _commands->create<BindBufferCommand>(binding, buffer.get(), setId, offset, range, false);
 
         const shaders::Stages stages = _state.pipeline->resourceStages[setId][binding];
@@ -272,6 +276,10 @@ namespace engine::rhi::runtime {
 
     void CommandList::bindStorageBuffer(StorageAccessFlags access, uint16_t binding, const BufferPtr & buffer, uint8_t setId, uint64_t offset, uint64_t range) noexcept {
         // no check it with state, correct check into record function!
+        if constexpr (kForcedUseDynamicDescriptors) {
+            return bindStorageBufferDynamic(access, binding, buffer, setId, offset, range);
+        }
+
         _commands->create<BindBufferCommand>(binding, buffer.get(), setId, offset, range, false);
 
         const shaders::Stages stages = _state.pipeline->resourceStages[setId][binding];

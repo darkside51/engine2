@@ -7,6 +7,8 @@
 
 #include "common/hash.h"
 
+#include "log/log.h"
+
 #include <spirv_reflect.h>
 
 #include <algorithm>
@@ -239,24 +241,38 @@ namespace engine::vulkan {
         _sets.shrink_to_fit();
         
         // set dynamic uniforms types:
-        if (specializationInfo.dynamicDescriptorsMask != 0u) {
-            uint32_t i = 0u;
+        if constexpr (rhi::runtime::kForcedUseDynamicDescriptors) {
             for (auto & [setLayout, _] : _sets) {
                 for (auto & l : setLayout.layouts.view()) {
                     if (l.type == rhi::shaders::DescriptorType::eUniform_Buffer) {
-                        if (((specializationInfo.dynamicDescriptorsMask >> i) & 1u) == 1u) {
-                            l.type = rhi::shaders::DescriptorType::eUniform_Buffer_Dynamic;
-                        }
-                        ++i;
+                        l.type = rhi::shaders::DescriptorType::eUniform_Buffer_Dynamic;
                     } else if (l.type == rhi::shaders::DescriptorType::eStorage_Buffer) {
-                        if (((specializationInfo.dynamicDescriptorsMask >> i) & 1u) == 1u) {
-                            l.type = rhi::shaders::DescriptorType::eStorage_Buffer_Dynamic;
+                        l.type = rhi::shaders::DescriptorType::eStorage_Buffer_Dynamic;
+                    }
+                }
+            }
+        } else {
+            if (specializationInfo.dynamicDescriptorsMask != 0u) {
+                uint32_t i = 0u;
+                for (auto & [setLayout, _] : _sets) {
+                    for (auto & l : setLayout.layouts.view()) {
+                        if (l.type == rhi::shaders::DescriptorType::eUniform_Buffer) {
+                            if (((specializationInfo.dynamicDescriptorsMask >> i) & 1u) == 1u) {
+                                l.type = rhi::shaders::DescriptorType::eUniform_Buffer_Dynamic;
+                            }
+                            ++i;
+                        } else if (l.type == rhi::shaders::DescriptorType::eStorage_Buffer) {
+                            if (((specializationInfo.dynamicDescriptorsMask >> i) & 1u) == 1u) {
+                                l.type = rhi::shaders::DescriptorType::eStorage_Buffer_Dynamic;
+                            }
+                            ++i;
                         }
-                        ++i;
                     }
                 }
             }
         }
+
+        checkDynamicDescriptorsLimits();
 
         stl::sort(_sets.begin(), _sets.end(), [](const auto & s0, const auto & s1) noexcept {
             return s0.second < s1.second;
@@ -289,6 +305,42 @@ namespace engine::vulkan {
         auto const result = vkCreatePipelineLayout(_device->operator()(), &pipelineLayoutCreateInfo, 
                                                    allocationCallbacks, &_pipelineLayout); // maybe need to cache it?
         if (result != VK_SUCCESS) {
+            assert(false);
+        }
+    }
+
+    void GpuProgram::checkDynamicDescriptorsLimits() const noexcept {
+        const auto & limits = _device->gpu().deviceProperties().limits;
+
+        uint32_t dynamicUniformBuffers = 0u;
+        uint32_t dynamicStorageBuffers = 0u;
+
+        for (const auto & [setLayout, _] : _sets) {
+            for (const auto & layout : setLayout.layouts.view()) {
+                switch (layout.type) {
+                    case rhi::shaders::DescriptorType::eUniform_Buffer_Dynamic:
+                        dynamicUniformBuffers += layout.count;
+                        break;
+                    case rhi::shaders::DescriptorType::eStorage_Buffer_Dynamic:
+                        dynamicStorageBuffers += layout.count;
+                        break;
+                    default:
+                        break;
+                }
+            }
+        }
+
+        if (dynamicUniformBuffers > limits.maxDescriptorSetUniformBuffersDynamic) {
+            LOG_E("pipeline layout uses %u dynamic uniform buffers, but the device limit "
+                  "maxDescriptorSetUniformBuffersDynamic is %u", dynamicUniformBuffers,
+                  limits.maxDescriptorSetUniformBuffersDynamic);
+            assert(false);
+        }
+
+        if (dynamicStorageBuffers > limits.maxDescriptorSetStorageBuffersDynamic) {
+            LOG_E("pipeline layout uses %u dynamic storage buffers, but the device limit "
+                  "maxDescriptorSetStorageBuffersDynamic is %u", dynamicStorageBuffers,
+                  limits.maxDescriptorSetStorageBuffersDynamic);
             assert(false);
         }
     }

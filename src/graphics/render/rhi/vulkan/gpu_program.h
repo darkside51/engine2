@@ -99,6 +99,8 @@ public:
     void destroy() noexcept;
 
 private:
+    void checkDynamicDescriptorsLimits() const noexcept;
+
     stl::vector<stl::pair<rhi::shaders::BindingSetLayout, uint8_t>> _sets;
     stl::vector<VkPipelineShaderStageCreateInfo> _shaderStages;
     Device * _device = nullptr; 

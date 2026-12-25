@@ -819,16 +819,16 @@ namespace g_map {
         int cy = static_cast<int>(std::floor(startY));
 
         // step direction along X and Y axes
-        const int stepX = (dir.x > 0) ? 1 : ((dir.x < 0) ? -1 : 0);
-        const int stepY = (dir.y > 0) ? 1 : ((dir.y < 0) ? -1 : 0);
+        const int stepX = (dir.x > 0.0f) ? 1 : ((dir.x < 0) ? -1 : 0);
+        const int stepY = (dir.y > 0.0f) ? 1 : ((dir.y < 0) ? -1 : 0);
 
         // ray distance to the nearest cell boundaries
-        float tMaxX = (dir.x != 0) ? ((cx + (stepX > 0 ? 1 : 0)) - startX) / (dir.x / kCellSize) : 1e7f;
-        float tMaxY = (dir.y != 0) ? ((cy + (stepY > 0 ? 1 : 0)) - startY) / (dir.y / kCellSize) : 1e7f;
+        float tMaxX = (dir.x != 0.0f) ? ((cx + (stepX > 0 ? 1 : 0)) - startX) / (dir.x / kCellSize) : 1e7f;
+        float tMaxY = (dir.y != 0.0f) ? ((cy + (stepY > 0 ? 1 : 0)) - startY) / (dir.y / kCellSize) : 1e7f;
 
         // distance the ray needs to travel to cross one full cell
-        const float tDeltaX = (dir.x != 0) ? std::abs(1.0f / (dir.x / kCellSize)) : 1e7f;
-        const float tDeltaY = (dir.y != 0) ? std::abs(1.0f / (dir.y / kCellSize)) : 1e7f;
+        const float tDeltaX = (dir.x != 0.0f) ? std::abs(1.0f / (dir.x / kCellSize)) : 1e7f;
+        const float tDeltaY = (dir.y != 0.0f) ? std::abs(1.0f / (dir.y / kCellSize)) : 1e7f;
 
         float t = 0.0f;
         size /= kCellSize;
@@ -850,25 +850,35 @@ namespace g_map {
             // find the maximum height (Z) among the 4 cell vertices
             const float maxZ = std::max({v00.z, v10.z, v01.z, v11.z});
             
-            // if the ray points downwards (dir.z < 0) and is still above the highest peak of this cell,
-            // we can safely skip the precise triangle intersection test.
-            // (a safety margin of kHeightMargin is needed if the ray is almost horizontal or moving upwards)
-            if (dir.z > 0 || rayZ <= maxZ + kHeightMargin) { 
+            // run the precise triangle intersection test only when the ray can still reach this cell:
+            // either it points downwards (dir.z < 0), or it is not yet clearly above the highest peak.
+            // otherwise (ray heading up / almost horizontal and well above the peak) the cell cannot
+            // be hit and the test is skipped. kHeightMargin covers near-horizontal rays.
+            if (dir.z < 0.0f || rayZ <= maxZ + kHeightMargin) { 
                 float tHit;
                 engine::vec3f hitPoint;
                 bool hit = false;
+                float closestT = std::numeric_limits<float>::infinity();
+
+                // the terrain mesh triangulates every quad with an alternating
+                // (checkerboard) diagonal (see buildGeometry / getHeight), so the
+                // exact same two triangles must be tested here
+                const auto condIdx = (cy * static_cast<int>(kVerticesInRow) + cx) & 1;
 
                 // check the first triangle of the quad
-                if (engine::rayTriangleIntersect(orig, dir, v00, v10, v11, tHit, hitPoint)) {
-                    result = hitPoint; 
+                if (engine::rayTriangleIntersect(orig, dir, v00, v10, condIdx ? v11 : v01, tHit, hitPoint)
+                    && tHit < closestT) {
+                    closestT = tHit;
+                    result = hitPoint;
                     hit = true;
                 }
                 // check the second triangle of the quad
-                if (engine::rayTriangleIntersect(orig, dir, v00, v11, v01, tHit, hitPoint)) {
-                    if (!hit || tHit < t) { 
-                        result = hitPoint; 
-                        hit = true;
-                    }
+                if (engine::rayTriangleIntersect(orig, dir,
+                        condIdx ? v00 : v01, condIdx ? v11 : v10, condIdx ? v01 : v11, tHit, hitPoint)
+                    && tHit < closestT) {
+                    closestT = tHit;
+                    result = hitPoint;
+                    hit = true;
                 }
 
                 if (hit) {

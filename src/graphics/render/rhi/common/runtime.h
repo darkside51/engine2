@@ -243,6 +243,12 @@ using CommandListPtr = std::unique_ptr<CommandList>;
 using QueryPoolPtr = std::unique_ptr<QueryPool>;
 using ImageMemoryReaderPtr = std::unique_ptr<ImageMemoryReader>;
 
+#ifndef STRICT_DYNAMIC_DESCRIPTORS_USAGE
+constexpr bool kForcedUseDynamicDescriptors = true; // use dynamic uniform and storage descriptors (can be faster, but has some restrictions)
+#else
+constexpr bool kForcedUseDynamicDescriptors = false;
+#endif
+
 class Rhi {
 public:
     virtual ~Rhi() = default;
