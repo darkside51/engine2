@@ -2,6 +2,7 @@
 
 #include "archetype.h"
 #include "chunk.h"
+#include "command_list.h"
 #include "entity_id_source.h"
 #include "mask.h"
 #include "types.h"
@@ -216,16 +217,24 @@ public:
     template <typename... Include, typename F>
     void query(F && f) { query<Include...>(Without<>{}, std::forward<F>(f)); }
 
+    EntityIdSource & idSource() noexcept { return _idSource; }
+    const EntityIdSource & idSource() const noexcept { return _idSource; }
+    
+    void identifyEntity(Entity e) noexcept;
+
+    void apply(CommandList & list);
+
 private:
     static constexpr uint32_t kErrorIndex = 0xff'ff'ff'ffu;
 
     struct EntityStorage {
         stl::vector<EntityLocation> entities;
-        stl::vector<Entity> free;
+        stl::vector<Entity> freed;
     };
 
     memory::ChunkPool _chunkPool;
     EntityStorage _entityStorage;
+    EntityIdSource _idSource;
 
     stl::unordered_set<Archetype*> _pendingArchetypes;
     stl::unordered_set<uint32_t> _pendingDestroy;

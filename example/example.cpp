@@ -223,7 +223,7 @@ namespace example {
     engine::vec4f ambientColor = {1.0f, 1.0f, 1.0f, 0.35f};
     engine::vec4f directionalLightColor = {1.0f, 1.0f, 1.0f, 1.600f};
     engine::vec3f lightDir = {0.26f, 0.15f, -0.75f};
-    engine::vec4f shadowsOptions = {0.0f, 0.0f, 0.0f, 0.0f};
+    engine::vec4f shadowsOptions = {0.16f, 0.0f, 0.0f, 0.0f};
     bool lightDirty = true;
     float saturation = 1.0f;
 
@@ -2576,7 +2576,7 @@ namespace example {
         terrainTile.setComputeNormalsPipeline(_pipelines[gTerrainComputeNormalsPipeline].get());
 
         {
-            const auto imageBytes = fileManager.readFile("assets/heightmap2.png");
+            const auto imageBytes = fileManager.readFile("assets/desert1.png");
             const auto textureData = engine::graphics::parseTextureData(imageBytes, {});
 
             terrainSceneDelegate.uploadHeightData(*tmpCommandList, textureData.metaInfo.format, 0u, 
@@ -2743,7 +2743,7 @@ namespace example {
                 //
                 auto * terrainNode = terrain->getNode();
                 terrainNode->setPosition({-150.0f, 0.0f, 0.0f});
-                terrainNode->setScale(engine::vec3f{0.2f, 0.2f, 0.035f});
+                terrainNode->setScale(engine::vec3f{0.2f, 0.2f, 0.05f});
                 testDummyNode->setScale(0.1f / terrainNode->getScale());
                 terrainNode->addChild(testDummyNode);
                 sceneWorldRoot->addChild(terrainNode);

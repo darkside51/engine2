@@ -137,8 +137,8 @@ void main() {
 	vec3 color = getAdvancedTerrainColor(v_vertexPosition.z, moisture, n, v_vertexPosition.xy);
 	
 	out_normal = vec4(normal * 0.5f + 0.5f, 0.0f);
-	//out_albedo = texture(u_colors, v_tileUv);
-    out_albedo = vec4(color, 1.0f);
+	out_albedo = texture(u_colors, v_tileUv);
+    //out_albedo = vec4(color, 1.0f);
 	//out_albedo.xyz = mix(color * vec3(1.0, 0.0, 0.0), color, smoothstep(0.0f, 4.0f, length2(vec2(-64.0, 0.0) - v_worldPosition.xy)));
     //out_albedo.xyz = mix(color * vec3(1.0, 0.0, 0.0), color, smoothstep(0.0f, 0.005f, length2(vec2(0.5, 0.5) - v_globalUv / gtexSize)));
 	out_emissive = vec4(0.0f, 0.0f, 0.0f, 0.f);

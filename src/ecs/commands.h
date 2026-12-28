@@ -21,9 +21,16 @@ namespace engine::ecs {
     };
 
     struct CreateEntityCommand final : Command {
-        Entity & entity;
-        CreateEntityCommand(Entity & e) : 
+        Entity entity;
+        CreateEntityCommand(const Entity & e) : 
             Command(CommandType::eCreateEntity, sizeof(CreateEntityCommand), alignof(CreateEntityCommand)), 
+            entity(e) {}
+    };
+
+    struct DestroyEntityCommand final : Command {
+        Entity entity;
+        DestroyEntityCommand(const Entity & e) : 
+            Command(CommandType::eDestroyEntity, sizeof(DestroyEntityCommand), alignof(DestroyEntityCommand)), 
             entity(e) {}
     };
 
