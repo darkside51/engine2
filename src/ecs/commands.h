@@ -9,8 +9,8 @@ namespace engine::ecs {
         eUndefined = 0u,
         eCreateEntity = 1u,
         eDestroyEntity = 2u,
-        eAddComponent = 3u,
-        eRemoveComponent = 4u,
+        eSetComponents = 3u,
+        eRemoveComponents = 4u,
     };
 
     struct alignas(8) Command {
