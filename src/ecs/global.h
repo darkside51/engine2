@@ -57,7 +57,7 @@ public:
     }
 
     Archetype * get_or_create_archetype(const Mask & m) noexcept {
-        if (auto * type = archetype()) {
+        if (auto * type = archetype(m)) {
             return type;
         }
 
@@ -78,34 +78,7 @@ public:
 
     template<typename...Args>
     EntityLocation setComponents(Entity e) {
-        auto & location = _entityStorage.entities[e.index];
-        Mask m{};
-        Archetype * archetype0 = location.archetype;
-        if (archetype0 != nullptr) {
-            m = archetype0->mask();
-        }
-        m.append<Args...>();
-
-        Archetype * archetype1 = get_or_create_archetype(m);
-
-        if (archetype0 == archetype1) {
-            return location;
-        }
-
-        auto const dtsIndex = archetype1->add_entity(e);
-
-        if (archetype0 != nullptr) {
-            const auto place0 = archetype0->entity_place(location.index);
-            const auto place1 = archetype1->entity_place(dtsIndex);
-            archetype1->chunkAt(place1.chunkIdx).move_into(place1.idx, archetype0->chunkAt(place0.chunkIdx), place0.idx, true);
-        
-            archetype0->mark_remove(location.index);
-            _pendingArchetypes.insert(archetype0);
-        }
-
-        location.index = dtsIndex;
-        location.archetype = archetype1;
-        return location;
+        return setComponentsMask(e, Mask::from_types<Args...>());
     }
 
     template<typename... Args>
@@ -135,44 +108,7 @@ public:
 
     template<typename...Args>
     EntityLocation removeComponents(Entity e) {
-        auto & location = _entityStorage.entities[e.index];
-        
-        Archetype * archetype0 = location.archetype;
-        if (archetype0 == nullptr) {
-            return location;
-        }
-
-        Mask m = archetype0->mask();
-        m.substract<Args...>();
-
-        if (m.empty()) {
-            archetype0->mark_remove(location.index);
-            _pendingArchetypes.insert(archetype0);
-
-            location = {}; // archetype = nullptr, index = 0u
-            return location;
-        }
-
-        Archetype * archetype1 = get_or_create_archetype(m);
-
-        if (archetype0 == archetype1) {
-            return location;
-        }
-
-        auto const dtsIndex = archetype1->add_entity(e);
-
-        if (archetype0 != nullptr) {
-            const auto place0 = archetype0->entity_place(location.index);
-            const auto place1 = archetype1->entity_place(dtsIndex);
-            archetype1->chunkAt(place1.chunkIdx).move_into(place1.idx, archetype0->chunkAt(place0.chunkIdx), place0.idx, true);
-            
-            archetype0->mark_remove(location.index);
-            _pendingArchetypes.insert(archetype0);
-        }
-
-        location.index = dtsIndex;
-        location.archetype = archetype1;
-        return location;
+        return removeComponentsMask(e, Mask::from_types<Args...>());
     }
 
     template<typename T>
@@ -225,6 +161,11 @@ public:
     void apply(CommandList & list);
 
 private:
+    // runtime (mask-based) variants used by World::apply to replay deferred commands
+    EntityLocation setComponentsMask(Entity e, const Mask & addMask);
+    EntityLocation removeComponentsMask(Entity e, const Mask & removeMask);
+    void applySetComponents(const SetComponentsCommand & command);
+
     static constexpr uint32_t kErrorIndex = 0xff'ff'ff'ffu;
 
     struct EntityStorage {

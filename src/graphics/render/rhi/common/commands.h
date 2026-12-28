@@ -73,21 +73,22 @@ namespace engine::rhi::runtime {
     };
 
     template <typename T>
-    consteval void _check_command_alignment() noexcept {
-        static_assert((alignof(T) & (alignof(Command) - 1)) == 0);
+    consteval void _check_command_alignment_and_size() noexcept {
+        static_assert(alignof(T) == alignof(Command));
+        static_assert((sizeof(T) & (alignof(Command) - 1)) == 0);
     }
 
     struct BeginCommand final : Command {
         CommandBufferUsageFlags flags;
         BeginCommand(CommandBufferUsageFlags flags = CommandBufferUsageFlags::eOne_Time_Submit) : 
             Command(CommandType::eBegin, sizeof(BeginCommand), alignof(BeginCommand)), flags(flags) {
-                _check_command_alignment<BeginCommand>();
+                _check_command_alignment_and_size<BeginCommand>();
             }
     };
 
     struct EndCommand final : Command {
         EndCommand() : Command(CommandType::eEnd, sizeof(EndCommand), alignof(EndCommand)) {
-            _check_command_alignment<EndCommand>();
+            _check_command_alignment_and_size<EndCommand>();
         }
     };
 
@@ -96,7 +97,7 @@ namespace engine::rhi::runtime {
         ResetCommand(CommandBufferResetFlags flags) : 
             Command(CommandType::eReset, sizeof(ResetCommand), alignof(ResetCommand)),
             flags(flags) {
-                _check_command_alignment<ResetCommand>();
+                _check_command_alignment_and_size<ResetCommand>();
             }
     };
 
@@ -133,7 +134,7 @@ namespace engine::rhi::runtime {
             framebuffer(framebuffer.get()),
             clearValues(clearValues),
             area(area) {
-                _check_command_alignment<BeginRenderPassCommand>();
+                _check_command_alignment_and_size<BeginRenderPassCommand>();
             }
     };
 
@@ -144,13 +145,13 @@ namespace engine::rhi::runtime {
             Command(CommandType::eClearAttachments, sizeof(ClearAttachmentsCommand), alignof(ClearAttachmentsCommand)),
             clearAttachments(clearAttachments),
             clearRects(clearRects) {
-                _check_command_alignment<ClearAttachmentsCommand>();
+                _check_command_alignment_and_size<ClearAttachmentsCommand>();
             }
     };
 
     struct EndRenderPassCommand final : Command {
         EndRenderPassCommand() : Command(CommandType::eEndRenderPass, sizeof(EndRenderPassCommand), alignof(EndRenderPassCommand)) {
-            _check_command_alignment<EndRenderPassCommand>();
+            _check_command_alignment_and_size<EndRenderPassCommand>();
         }
     };
 
@@ -165,14 +166,14 @@ namespace engine::rhi::runtime {
             contents(contents),
             imageTransitionInfo(imageTransitionInfo),
             bufferTransitionInfo(bufferTransitionInfo) {
-                _check_command_alignment<NextSubpassCommand>();
+                _check_command_alignment_and_size<NextSubpassCommand>();
             }
     };
 
     struct ExecuteCommandsCommand final : Command { // todo!
         ExecuteCommandsCommand(stl::span<const CommandList*> secondaryCommandLists) : 
             Command(CommandType::eExecuteCommands, sizeof(ExecuteCommandsCommand), alignof(ExecuteCommandsCommand)) {
-                _check_command_alignment<ExecuteCommandsCommand>();
+                _check_command_alignment_and_size<ExecuteCommandsCommand>();
             }
     };
 
@@ -182,7 +183,7 @@ namespace engine::rhi::runtime {
         SetViewportCommand(float x, float y, float w, float h, float minDepth = 0.0f, float maxDepth = 1.0f, uint32_t viewportIdx = 0u) : 
             Command(CommandType::eSetViewport, sizeof(SetViewportCommand), alignof(SetViewportCommand)),
             x(x), y(y), w(w), h(h), minDepth(minDepth), maxDepth(maxDepth), viewportIdx(viewportIdx) {
-                _check_command_alignment<SetViewportCommand>();
+                _check_command_alignment_and_size<SetViewportCommand>();
             }
     };
 
@@ -192,7 +193,7 @@ namespace engine::rhi::runtime {
         SetScissorCommand(const rhi::Rect2D & area, uint32_t scissorIdx = 0u) : 
             Command(CommandType::eSetScissor, sizeof(SetScissorCommand), alignof(SetScissorCommand)),
             area(area), scissorIdx(scissorIdx) {
-                _check_command_alignment<SetScissorCommand>();
+                _check_command_alignment_and_size<SetScissorCommand>();
             }
     };
 
@@ -203,7 +204,7 @@ namespace engine::rhi::runtime {
         BindPipelineCommand(const Pipeline & pipeline) : 
             Command(CommandType::eBindPipeline, sizeof(BindPipelineCommand), alignof(BindPipelineCommand)), 
             pipeline(&pipeline) {
-                _check_command_alignment<BindPipelineCommand>();
+                _check_command_alignment_and_size<BindPipelineCommand>();
             }
     };
 
@@ -214,7 +215,7 @@ namespace engine::rhi::runtime {
         BindVertexBufferCommand(uint32_t binding, Buffer * buffer, uint32_t offset = 0u) : 
             Command(CommandType::eBindVertexBuffer, sizeof(BindVertexBufferCommand), alignof(BindVertexBufferCommand)), 
             binding(binding), buffer(buffer), offset(offset) {
-                _check_command_alignment<BindVertexBufferCommand>();
+                _check_command_alignment_and_size<BindVertexBufferCommand>();
             }
     };
 
@@ -225,7 +226,7 @@ namespace engine::rhi::runtime {
         BindIndexBufferCommand(const Buffer * buffer, uint32_t offset = 0u, IndexType type = rhi::IndexType::eU32) : 
             Command(CommandType::eBindIndexBuffer, sizeof(BindIndexBufferCommand), alignof(BindIndexBufferCommand)), 
             buffer(buffer), offset(offset), type(type) {
-                _check_command_alignment<BindIndexBufferCommand>();
+                _check_command_alignment_and_size<BindIndexBufferCommand>();
             }
     };
 
@@ -245,7 +246,7 @@ namespace engine::rhi::runtime {
             offset(offset),
             range(range),
             dynamic(dynamic) {
-                _check_command_alignment<BindBufferCommand>();
+                _check_command_alignment_and_size<BindBufferCommand>();
             }
     };
 
@@ -275,7 +276,7 @@ namespace engine::rhi::runtime {
             viewType(viewType),
             aspectFlags(image->getInfo().aspectFlags),
             samplerValue(sampler) {
-                _check_command_alignment<BindImageSamplerCommand>();
+                _check_command_alignment_and_size<BindImageSamplerCommand>();
             }
 
         BindImageSamplerCommand(
@@ -290,7 +291,7 @@ namespace engine::rhi::runtime {
             viewType(viewType),
             aspectFlags(aspectFlags),
             samplerValue(sampler) {
-                _check_command_alignment<BindImageSamplerCommand>();
+                _check_command_alignment_and_size<BindImageSamplerCommand>();
             }
     };
 
@@ -310,7 +311,7 @@ namespace engine::rhi::runtime {
             binding(binding),
             setId(setId), 
             format(format) {
-                _check_command_alignment<BindTexelBufferCommand>();
+                _check_command_alignment_and_size<BindTexelBufferCommand>();
             }
     };
 
@@ -324,7 +325,7 @@ namespace engine::rhi::runtime {
             stages(stages),
             dataOffset(offset),
             dataSize(size) {
-                _check_command_alignment<PushConstantsCommand>();
+                _check_command_alignment_and_size<PushConstantsCommand>();
                 memcpy(data.data(), bytes, dataSize);
             }
     };
@@ -340,7 +341,7 @@ namespace engine::rhi::runtime {
             instanceCount(instanceCount),
             firstVertex(firstVertex),
             firstInstance(firstInstance) {
-                _check_command_alignment<DrawCommand>();
+                _check_command_alignment_and_size<DrawCommand>();
             }
     };
 
@@ -358,7 +359,7 @@ namespace engine::rhi::runtime {
             firstIndex(firstIndex),
             vertexOffset(vertexOffset),
             firstInstance(firstInstance) {
-                _check_command_alignment<DrawIndexedCommand>();
+                _check_command_alignment_and_size<DrawIndexedCommand>();
             }
     };
 
@@ -371,7 +372,7 @@ namespace engine::rhi::runtime {
         UpdateBufferCommand(Buffer * dst, uint32_t dstOffset, uint32_t dataSize, const void* pData) : 
             Command(CommandType::eUpdateBuffer, sizeof(UpdateBufferCommand), alignof(UpdateBufferCommand)),
             dst(dst), dstOffset(dstOffset), dataSize(dataSize), pData(pData) {
-                _check_command_alignment<UpdateBufferCommand>();
+                _check_command_alignment_and_size<UpdateBufferCommand>();
             }
     };
 
@@ -384,7 +385,7 @@ namespace engine::rhi::runtime {
             info(info),
             src(src), 
             dst(dst) {
-                _check_command_alignment<CopyBuffer2BufferCommand>();
+                _check_command_alignment_and_size<CopyBuffer2BufferCommand>();
             }
     };
 
@@ -397,7 +398,7 @@ namespace engine::rhi::runtime {
             info(info),
             src(src), 
             dst(dst) {
-                _check_command_alignment<CopyBuffer2ImageCommand>();
+                _check_command_alignment_and_size<CopyBuffer2ImageCommand>();
             }
     };
 
@@ -410,7 +411,7 @@ namespace engine::rhi::runtime {
             info(info),
             src(src), 
             dst(dst) {
-                _check_command_alignment<CopyImage2ImageCommand>();
+                _check_command_alignment_and_size<CopyImage2ImageCommand>();
             }
     };
 
@@ -423,7 +424,7 @@ namespace engine::rhi::runtime {
             info(info),
             src(src), 
             dst(dst) {
-                _check_command_alignment<CopyImage2BufferCommand>();
+                _check_command_alignment_and_size<CopyImage2BufferCommand>();
             }
     };
 
@@ -432,7 +433,7 @@ namespace engine::rhi::runtime {
         PrepareImage2HostReadCommand(Image * img) : 
             Command(CommandType::ePrepareImage2HostRead, sizeof(PrepareImage2HostReadCommand), alignof(PrepareImage2HostReadCommand)),
             img(img) {
-                _check_command_alignment<PrepareImage2HostReadCommand>();
+                _check_command_alignment_and_size<PrepareImage2HostReadCommand>();
             }
     };
 
@@ -445,25 +446,25 @@ namespace engine::rhi::runtime {
             info(info),
             src(src), 
             dst(dst) {
-                _check_command_alignment<BlitImageCommand>();
+                _check_command_alignment_and_size<BlitImageCommand>();
             }
     };
 
     struct PipelineBarriersCommand final : Command { // todo!
         PipelineBarriersCommand() : Command(CommandType::ePipelineBarriers, sizeof(PipelineBarriersCommand), alignof(PipelineBarriersCommand)) {
-            _check_command_alignment<PipelineBarriersCommand>();
+            _check_command_alignment_and_size<PipelineBarriersCommand>();
         }
     };
 
     struct SetEventCommand final : Command { // todo!
         SetEventCommand() : Command(CommandType::eSetEvent, sizeof(SetEventCommand), alignof(SetEventCommand)) {
-            _check_command_alignment<SetEventCommand>();
+            _check_command_alignment_and_size<SetEventCommand>();
         }
     };
 
     struct WaitEventsCommand final : Command { // todo!
         WaitEventsCommand() : Command(CommandType::eWaitEvents, sizeof(WaitEventsCommand), alignof(WaitEventsCommand)) {
-            _check_command_alignment<WaitEventsCommand>();
+            _check_command_alignment_and_size<WaitEventsCommand>();
         }
     };
 
@@ -476,7 +477,7 @@ namespace engine::rhi::runtime {
             pool(pool), 
             firstQuery(firstQuery),
             queryCount(queryCount) {
-                _check_command_alignment<ResetQueryPoolCommand>();
+                _check_command_alignment_and_size<ResetQueryPoolCommand>();
             }
     };
 
@@ -489,14 +490,14 @@ namespace engine::rhi::runtime {
             pool(pool), 
             stage(stage),
             query(query) {
-                _check_command_alignment<WriteTimestampCommand>();
+                _check_command_alignment_and_size<WriteTimestampCommand>();
             }
     };
 
     struct CopyQueryPoolResultsCommand final : Command { // todo!
         CopyQueryPoolResultsCommand() : 
             Command(CommandType::eCopyQueryPoolResults, sizeof(CopyQueryPoolResultsCommand), alignof(CopyQueryPoolResultsCommand)) {
-            _check_command_alignment<CopyQueryPoolResultsCommand>();
+            _check_command_alignment_and_size<CopyQueryPoolResultsCommand>();
         }
     };
 
@@ -509,7 +510,7 @@ namespace engine::rhi::runtime {
             groupCountX(groupCountX),
             groupCountY(groupCountY),
             groupCountZ(groupCountZ) {
-                _check_command_alignment<DispatchCommand>();
+                _check_command_alignment_and_size<DispatchCommand>();
             }
     };
 

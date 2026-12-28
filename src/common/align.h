@@ -30,4 +30,12 @@ namespace engine {
     constexpr inline size_t stride() noexcept {
         return align_value(sizeof(T), alignof(T));
     }
+
+    inline std::byte * align_ptr(std::byte * ptr, size_t align) noexcept {
+        return reinterpret_cast<std::byte *>(align_value(reinterpret_cast<uintptr_t>(ptr), align));
+    }
+
+    inline const std::byte * align_ptr(const std::byte * ptr, size_t align) noexcept {
+        return reinterpret_cast<const std::byte *>(align_value(reinterpret_cast<uintptr_t>(ptr), align));
+    }
 }
