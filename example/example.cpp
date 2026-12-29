@@ -66,6 +66,8 @@
 
 #include "graphics/ui/utils/texture_viewer.h"
 
+#include "common/event_bus.h"
+
 #include "ecs/archetype.h"
 #include "ecs/chunk.h"
 #include "ecs/commands.h"
@@ -2067,6 +2069,22 @@ namespace example {
             // const auto & l1 = world.setComponents(e1, C0{0.0f, 0.0f, 0.0f}, C2{1.0f, 0.0f, 0.0f});
 
             world.end_frame();
+
+            using namespace engine::common;
+            Bus bus;
+
+            struct EventObserver0 : EventObserverImpl<C0> {
+                void onEvent(const C0 & evt) override {
+                    printf("wowowowow\n");
+                }
+                void onEvent(C0 && evt) override {
+                    printf("wowowowow\n");
+                }
+            };
+
+            EventObserver0 eo0;
+            bus.registerObserver<C0>(eo0);
+            bus.sendEvent(C0{0.0f, 0.0f, 0.0f});
 
             // const auto mask = Mask::from_types<C0, C1, C2>();
             // auto * archetype = world.archetype(mask);

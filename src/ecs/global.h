@@ -43,9 +43,6 @@ public:
         uint32_t index = 0u;
     };
 
-    Entity createEntity();
-    void destroyEntity(Entity e) noexcept;
-
     void begin_frame() noexcept;// at the begin of frame, on ecs thread
     void end_frame() noexcept; // at the end of frame, on ecs thread
 
@@ -157,11 +154,13 @@ public:
     EntityIdSource & idSource() noexcept { return _idSource; }
     const EntityIdSource & idSource() const noexcept { return _idSource; }
     
-    void identifyEntity(Entity e) noexcept;
-
     void apply(CommandList & list);
 
 private:
+    Entity createEntity();
+    void destroyEntity(Entity e) noexcept;
+    void identifyEntity(Entity e) noexcept;
+
     // runtime (mask-based) variants used by World::apply to replay deferred commands
     EntityLocation setComponentsMask(Entity e, const Mask & addMask);
     EntityLocation removeComponentsMask(Entity e, const Mask & removeMask);

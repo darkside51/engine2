@@ -150,7 +150,7 @@ namespace engine {
 
     template<std::floating_point T>
     constexpr T rad_to_deg(T rad) noexcept {
-        constexpr T f = T{180} / pi_v<T>;
+        constexpr T f = T{180.0f} / pi_v<T>;
         return rad * f;
     }
 
@@ -269,29 +269,33 @@ namespace engine {
     using interval2u = interval<2u, uint32_t>;
     using interval3u = interval<3u, uint32_t>;
 
-    inline vec2f ndcToScreen(vec2f p, vec2f size) noexcept {
-        return (p * 0.5f + 0.5f) * size;
+    template <typename T>
+    inline vec2<T> ndcToScreen(vec2<T> p, vec2<T> size) noexcept {
+        return (p * T{0.5f} + T{0.5f}) * size;
     } 
 
-    inline vec2f screenToNdc(vec2f p, vec2f size) noexcept {
-        return (2.0f * p / size) - 1.0f;
+    template <typename T>
+    inline vec2<T> screenToNdc(vec2<T> p, vec2<T> size) noexcept {
+        return (T{2.0f} * p / size) - T{1.0f};
     } 
 
-    inline vec2f worldToNdc(const mat4f & viewProjection, const vec3f & p) noexcept {
-		vec4f v = viewProjection * vec4f(p, 1.0f);
+    template <typename T>
+    inline vec2<T> worldToNdc(const mat4<T> & viewProjection, const vec3<T> & p) noexcept {
+		vec4<T> v = viewProjection * vec4<T>(p, T{1.0f});
 		v /= v.w;
 		return v;
 	}
 
-	inline interval<3u, float> ndcToWorld(const mat4f & invViewProjection, vec2f p) noexcept {
-		vec4f v{p.x, p.y, 0.0f, 1.0f};
+    template <typename T>
+	inline interval<3u, T> ndcToWorld(const mat4<T> & invViewProjection, vec2<T> p) noexcept {
+		vec4<T> v{p.x, p.y, T{0.0f}, T{1.0f}};
 
-		vec4f sp = invViewProjection * v;
+		vec4<T> sp = invViewProjection * v;
 		sp /= sp.w;
 
-		v.z = 1.0f;
+		v.z = T{1};
 
-		vec4f fp = invViewProjection * v;
+		vec4<T> fp = invViewProjection * v;
 		fp /= fp.w;
 
 		return {sp, fp};
