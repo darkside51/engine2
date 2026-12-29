@@ -5,6 +5,7 @@
 #include "command_list.h"
 #include "entity_id_source.h"
 #include "mask.h"
+#include "scheduler.h"
 #include "types.h"
 #include "query.h"
 
@@ -185,6 +186,7 @@ private:
     stl::vector<Archetype*> _archetypeList;
 
     Queries _queries;
+    Scheduler _scheduler;
 
     uint32_t _tick = 0u;
 };

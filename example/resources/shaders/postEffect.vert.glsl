@@ -2,7 +2,6 @@
 
 #include "common"
 
-layout (location = 0) in vec2 a_position;
 layout (location = 0) out vec2 v_uv;
 layout (location = 1) out vec3 v_rayDirWorld;
 layout (location = 2) out vec3 v_rayDirView;
@@ -15,9 +14,17 @@ layout(push_constant) uniform Params {
 	vec4 options;
 } push;
 
+const vec2 screen[4] = vec2[](
+	vec2(-1.0f, -1.0f),
+	vec2(-1.0f, 1.0f),
+	vec2(1.0f, 1.0f),
+	vec2(1.0f, -1.0f)
+);
+
 void main() {
-	gl_Position = vec4(a_position.xy, 0.0f, 1.0f);
-	v_uv = (a_position.xy + 1.0f) * 0.5f;
+	vec2 v = screen[gl_VertexIndex];
+	gl_Position = vec4(v, 0.0f, 1.0f);
+	v_uv = (v + 1.0f) * 0.5f;
 
 	const mat3 m = transpose(mat3(
 		push.view[0].xyz,

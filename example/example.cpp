@@ -2544,13 +2544,10 @@ namespace example {
 
         // create post buffers and default image
         BufferInfo bufferInfo {
-            BufferUsageFlags::eVertex_Buffer | BufferUsageFlags::eTransfer_Dst,
+            BufferUsageFlags::eIndex_Buffer | BufferUsageFlags::eTransfer_Dst,
             MemoryPropertyFlags::eDeviceLocal
         };
 
-        _postPositions = _api->createBuffer(*_device, bufferInfo, sizeof(engine::stl::array<float, 2u>) * 4u);
-
-        bufferInfo.usage = BufferUsageFlags::eIndex_Buffer | BufferUsageFlags::eTransfer_Dst;
         _postIndices = _api->createBuffer(*_device, bufferInfo, sizeof(uint16_t) * 6u);
 
         // staging buffer for vtx, idx, image;
@@ -2558,24 +2555,16 @@ namespace example {
         StagingBuffer staging{*_api, *_device, stagingSize};
         
         std::byte * memory = staging.map();
-        const auto vtxOffset = staging.requestBytes(sizeof(engine::stl::array<float, 2u>) * 4u);
         const auto idxOffset = staging.requestBytes(sizeof(uint16_t) * 6u);
 
-        auto * vtxData = reinterpret_cast<engine::stl::array<float, 2u>*>(memory + vtxOffset);
         auto * idxData = reinterpret_cast<uint16_t*>(memory + idxOffset);
-
-        vtxData[0] = {-1.0, -1.0}; vtxData[1] = {-1.0, 1.0};
-        vtxData[2] = {1.0, 1.0}; vtxData[3] = {1.0, -1.0}; 
-        
-        idxData[0] = 0u; idxData[1] = 1u; idxData[2] = 2u;
+        idxData[0] = 1u; idxData[1] = 2u; idxData[2] = 0u;
         idxData[3] = 0u; idxData[4] = 2u; idxData[5] = 3u;
 
         staging.flush();
         staging.unmap();
         // staging buffer works complete
 
-        tmpCommandList->copyBuffer2Buffer(staging.getBuffer(), _postPositions, 
-            {.srcOffset = vtxOffset, .dstOffset = 0u, .size = _postPositions->sizeInBytes()});
         tmpCommandList->copyBuffer2Buffer(staging.getBuffer(), _postIndices, 
             {.srcOffset = idxOffset, .dstOffset = 0u, .size = _postIndices->sizeInBytes()});
         
@@ -3350,7 +3339,6 @@ namespace example {
         ssao.beginRenderPass(*commandList, frameId);
 
         commandList->bindPipeline(_pipelines[kSsaoPipeline]);
-        commandList->bindVertexBuffer(0u, _postPositions);
         commandList->bindIndexBuffer(_postIndices, 0u, rhi::IndexType::eU16);
 
         commandList->bindImage(0u, _gBufferAttachments[frameId].positionDepth, nearestSampler);
@@ -3407,7 +3395,6 @@ namespace example {
                 commandList->beginRenderPass(blurRenderPass, target, clearValues, {{0, 0}, {targetExtent.width, targetExtent.height}});
 
                 commandList->bindPipeline(_pipelines[kEmissiveBlurPipeline]);
-                commandList->bindVertexBuffer(0u, _postPositions);
                 commandList->bindIndexBuffer(_postIndices, 0u, rhi::IndexType::eU16);
 
                 commandList->bindImage(0u, source, linearSampler);
@@ -3474,7 +3461,6 @@ namespace example {
         postParams.view[3] = {viewParams.cameraPosition, 1.0f};
 
         commandList->bindPipeline(_pipelines[kPostEffectPipeline]);
-        commandList->bindVertexBuffer(0u, _postPositions);
         commandList->bindIndexBuffer(_postIndices, 0u, rhi::IndexType::eU16);
         //commandList->bindImage(0u, _colorAttachmentImages[frameId], rhi::SamplerValue{});
 

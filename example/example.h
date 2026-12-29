@@ -89,7 +89,6 @@ private:
     engine::rhi::FrameIndex _frameIndex;
 
     engine::ImGuiSystem _imgui;
-    engine::rhi::runtime::BufferPtr _postPositions = nullptr;
     engine::rhi::runtime::BufferPtr _postIndices = nullptr;
 
     bool _canDraw = true;
