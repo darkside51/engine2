@@ -219,6 +219,15 @@ namespace engine::vulkan {
                     info.dynamicOffset = offset;
                     dynamicOffsetChanged = true;
                 }
+                // VUID-vkCmdBindDescriptorSets-pDescriptorSets-06715: a dynamic buffer
+                // descriptor whose range is VK_WHOLE_SIZE must be bound with a dynamic offset
+                // of 0. As a non-zero dynamic offset is used to select the sub-range, the
+                // descriptor range must be concrete, so "whole size" is clamped to the
+                // remaining bytes from the offset to the end of the buffer.
+                if (range == rhi::kWholeSize64) {
+                    const auto bufferSize = static_cast<uint64_t>(buffer->sizeInBytes());
+                    range = offset < bufferSize ? bufferSize - offset : 0u;
+                }
                 // reset input data offset
                 offset = 0u;
             }
@@ -302,14 +311,28 @@ namespace engine::vulkan {
     }
 
     void DescriptorSetUpdater::fillDynamicOffsets(dynamic_array<uint32_t, 4u * kDescriptorsOnStackLimit> & dynamicOffsets) noexcept {
-        if (!isValid()) { 
-            return; 
+        if (!isValid()) {
+            return;
         }
 
+        // vulkan requires dynamicOffsetCount to match the number of dynamic descriptors of the
+        // bound set exactly, therefore an offset must be emitted for every dynamic descriptor of
+        // the set (in binding order), even if it has not been updated yet (offset stays 0).
         for (const auto & bufferView : _buffersInfo.view()) {
-            if (bufferView.info.dynamicOffset != 0xff'ff'ff'ffu) {
-                dynamicOffsets.emplace_back(bufferView.info.dynamicOffset);
+            // if (bufferView.info.dynamicOffset != 0xff'ff'ff'ffu) {
+            //     dynamicOffsets.emplace_back(bufferView.info.dynamicOffset);
+            // }
+
+            const auto * layout = _layout->findLayout(bufferView.binding);
+            assert(layout != nullptr);
+
+            const bool isDynamic = layout->type == rhi::shaders::DescriptorType::eUniform_Buffer_Dynamic ||
+                                   layout->type == rhi::shaders::DescriptorType::eStorage_Buffer_Dynamic;
+            if (!isDynamic) {
+                continue;
             }
+
+            dynamicOffsets.emplace_back(bufferView.info.dynamicOffset != 0xff'ff'ff'ffu ? bufferView.info.dynamicOffset : 0u);
         }
     }
 

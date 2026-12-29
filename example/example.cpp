@@ -69,6 +69,7 @@
 #include "ecs/archetype.h"
 #include "ecs/chunk.h"
 #include "ecs/commands.h"
+#include "ecs/command_list.h"
 #include "ecs/global.h"
 #include "ecs/mask.h"
 #include "ecs/meta.h"
@@ -2050,11 +2051,20 @@ namespace example {
 
             world.begin_frame();
 
-            auto e0 = world.createEntity();
-            auto e1 = world.createEntity();
+            CommandList commands{world.idSource()};
+            auto e0 = commands.createEntity();
+            auto e1 = commands.createEntity();
 
-            const auto & l0 = world.setComponents(e0, C0{0.0f, 0.0f, 0.0f}, C1{123u}, C2{10.0f, 0.0f, 0.0f});
-            const auto & l1 = world.setComponents(e1, C0{0.0f, 0.0f, 0.0f}, C2{1.0f, 0.0f, 0.0f});
+            commands.setComponents(e0, C0{0.0f, 0.0f, 0.0f}, C1{123u}, C2{10.0f, 0.0f, 0.0f});
+            commands.setComponents(e1, C0{0.0f, 0.0f, 0.0f}, C2{1.0f, 0.0f, 0.0f});
+
+            world.apply(commands);
+
+            // auto e0 = world.createEntity();
+            // auto e1 = world.createEntity();
+
+            // const auto & l0 = world.setComponents(e0, C0{0.0f, 0.0f, 0.0f}, C1{123u}, C2{10.0f, 0.0f, 0.0f});
+            // const auto & l1 = world.setComponents(e1, C0{0.0f, 0.0f, 0.0f}, C2{1.0f, 0.0f, 0.0f});
 
             world.end_frame();
 

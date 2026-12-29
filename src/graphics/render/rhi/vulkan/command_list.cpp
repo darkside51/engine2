@@ -255,14 +255,17 @@ namespace engine::vulkan::runtime {
             for (uint8_t set = 0u; set < command_limits::kMaxDescriptorsSets; ++set) {
                 const bool changeDynamicOffset = ((changeDynamicBufferSets >> set) & 1u) == 1u;
                 const bool changeSet = ((changedSets >> set) & 1u) == 1u;
+                const bool someSetsDirty = changeDynamicOffset || changeSet;
 
-                if (changeDynamicOffset) {
+                // A contiguous range of descriptor sets is bound in a single call, and Vulkan
+                // requires dynamicOffsetCount to equal the total number of dynamic descriptors
+                // across *all* the bound sets (ordered by set index, then binding). Hence dynamic
+                // offsets must be appended for every set that becomes part of the range, not only
+                // for sets whose dynamic offset has changed: a set may be re-created (changeSet)
+                // while keeping the same offsets, and it still needs them supplied at bind time.
+                if (someSetsDirty) {
                     // fill dynamicOffsets
                     descriptorSetUpdaters[set].fillDynamicOffsets(dynamicOffsets);
-
-                    if (firstSet == 0xffu) {
-                        firstSet = set;
-                    }
                 }
 
                 if (changeSet) {
@@ -274,10 +277,11 @@ namespace engine::vulkan::runtime {
                     descriptorSetUpdaters[set].flush(descriptorSet);
 
                     descriptorSets[set] = descriptorSet();
-                    if (firstSet == 0xffu) {
-                        firstSet = set;
-                    }
-                } 
+                }
+
+                if (someSetsDirty && firstSet == 0xffu) {
+                    firstSet = set;
+                }
                 
                 if (firstSet != 0xffu && !changeDynamicOffset && !changeSet) {
                     _commandbuffer.bindDescriptorSets(stl::span{descriptorSets.begin() + firstSet, descriptorSets.begin() + set},

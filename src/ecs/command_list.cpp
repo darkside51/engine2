@@ -1,5 +1,4 @@
 #include "command_list.h"
-#include "entity_id_source.h"
 
 #include <cassert>
 
@@ -14,13 +13,23 @@ CommandList::~CommandList() {
     _commands.clear();
 }
 
-Entity CommandList::createEntity() { // todo: this function must use _idSources->refill
-    assert(_idSources != nullptr && "CommandList::createEntity requires a bound EntityIdSource");
-    const Entity entity = _idSources->alloc_one();
+Entity CommandList::createEntity() {
+    if (_blockLeft == 0u) {
+        _idSources->refill(_block, EntityIdSource::kBlockSize);
+        _blockPos = 0u;
+        _blockLeft = EntityIdSource::kBlockSize;
+    }
+    --_blockLeft;
+    const Entity entity = _block[_blockPos++];
 
     void * mem = allocate(sizeof(CreateEntityCommand), kCommandAlignment);
     ::new (mem) CreateEntityCommand(entity);
     return entity;
+}
+
+void CommandList::destroyEntity(Entity entity) noexcept {
+    void * mem = allocate(sizeof(DestroyEntityCommand), kCommandAlignment);
+    ::new (mem) DestroyEntityCommand(entity);
 }
 
 void CommandList::clear() noexcept {

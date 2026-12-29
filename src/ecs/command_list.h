@@ -1,6 +1,7 @@
 #pragma once
 
 #include "commands.h"
+#include "entity_id_source.h"
 #include "meta.h"
 #include "types.h"
 
@@ -17,8 +18,6 @@
 #include <utility>
 
 namespace engine::ecs {
-
-class EntityIdSource;
 
 class CommandList {
     struct CommandsStack {
@@ -95,9 +94,9 @@ public:
     CommandList(EntityIdSource & idSources) : _idSources(&idSources) {}
     ~CommandList();
 
-    // Destroys component objects stored in the setComponents payloads and resets
+    // destroys component objects stored in the setComponents payloads and resets
     // all stacks (the memory is reused). Call it after World::apply to release
-    // resources held by non-trivially-destructible components.
+    // resources held by non-trivially-destructible components
     void clear() noexcept;
 
     CommandList(const CommandList &) = delete;
@@ -118,10 +117,11 @@ public:
         return const_iterator(this, _commands.size(), nullptr, 0u);
     }
 
-    // Allocates an id from the bound EntityIdSource and records a CreateEntityCommand.
-    // The returned entity can be used immediately in the following commands (e.g. setComponents).
-    // The id source must be bound via the constructor.
+    // allocates an id from the bound EntityIdSource and records a CreateEntityCommand
+    // the returned entity can be used immediately in the following commands (e.g. setComponents)
+    // the id source must be bound via the constructor
     Entity createEntity();
+    void destroyEntity(Entity entity) noexcept;
 
     template <typename... Args>
     void setComponents(Entity e, Args &&... args) {
@@ -206,6 +206,9 @@ private:
 
     stl::vector<CommandsStack*> _commands{};
     EntityIdSource * _idSources = nullptr;
+    Entity _block[EntityIdSource::kBlockSize];
+    uint32_t _blockPos = 0u;
+    uint32_t _blockLeft = 0u;
 };
 
 }
