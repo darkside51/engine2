@@ -65,6 +65,7 @@ namespace engine::vulkan {
         struct DescriptorBufferInfo {
             VkDescriptorBufferInfo vkInfo;
             uint32_t dynamicOffset;
+            bool dynamic = false;
         };
 
         const Device * _device = nullptr;

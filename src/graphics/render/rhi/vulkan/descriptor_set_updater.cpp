@@ -57,18 +57,34 @@ namespace engine::vulkan {
         for (const auto & layout : _layout->layouts.view()) {
             switch (layout.type) {
             case rhi::shaders::DescriptorType::eUniform_Buffer : [[fallthrough]];
+            case rhi::shaders::DescriptorType::eStorage_Buffer :
+            {
+                _buffersInfo.view()[updateBufferIndex++] = {
+                    {
+                        .vkInfo = {
+                            .buffer = VK_NULL_HANDLE,
+                            .offset = 0u,
+                            .range = 0u
+                        },
+                        .dynamicOffset = 0u,
+                        .dynamic = false
+                    }, 
+                    layout.binding
+                };
+            }
+                break;
             case rhi::shaders::DescriptorType::eUniform_Buffer_Dynamic : [[fallthrough]];
-            case rhi::shaders::DescriptorType::eStorage_Buffer : [[fallthrough]];
             case rhi::shaders::DescriptorType::eStorage_Buffer_Dynamic :
             {
                 _buffersInfo.view()[updateBufferIndex++] = {
                     {
-                        {
-                        .buffer = VK_NULL_HANDLE,
-                        .offset = 0u,
-                        .range = 0u
+                        .vkInfo = {
+                            .buffer = VK_NULL_HANDLE,
+                            .offset = 0u,
+                            .range = 0u
                         },
-                        0xff'ff'ff'ffu
+                        .dynamicOffset = 0u,
+                        .dynamic = true
                     }, 
                     layout.binding
                 };
@@ -207,9 +223,7 @@ namespace engine::vulkan {
                 break;
             }
 
-            const bool isDynamic = type == rhi::shaders::DescriptorType::eUniform_Buffer_Dynamic || 
-                                   type == rhi::shaders::DescriptorType::eStorage_Buffer_Dynamic;
-            assert(dynamic == isDynamic);
+            assert(dynamic == info.dynamic);
             #endif
 
             bool dynamicOffsetChanged = false;
@@ -319,20 +333,11 @@ namespace engine::vulkan {
         // bound set exactly, therefore an offset must be emitted for every dynamic descriptor of
         // the set (in binding order), even if it has not been updated yet (offset stays 0).
         for (const auto & bufferView : _buffersInfo.view()) {
-            // if (bufferView.info.dynamicOffset != 0xff'ff'ff'ffu) {
-            //     dynamicOffsets.emplace_back(bufferView.info.dynamicOffset);
-            // }
-
-            const auto * layout = _layout->findLayout(bufferView.binding);
-            assert(layout != nullptr);
-
-            const bool isDynamic = layout->type == rhi::shaders::DescriptorType::eUniform_Buffer_Dynamic ||
-                                   layout->type == rhi::shaders::DescriptorType::eStorage_Buffer_Dynamic;
-            if (!isDynamic) {
+            if (!bufferView.info.dynamic) {
                 continue;
             }
 
-            dynamicOffsets.emplace_back(bufferView.info.dynamicOffset != 0xff'ff'ff'ffu ? bufferView.info.dynamicOffset : 0u);
+            dynamicOffsets.emplace_back(bufferView.info.dynamicOffset);
         }
     }
 
@@ -367,8 +372,7 @@ namespace engine::vulkan {
                     .dstBinding = bufferView.binding,
                     .dstArrayElement = 0u,
                     .descriptorCount = 1u,
-                    .descriptorType = engine::vulkan::utils::convert2vk(_layout->findLayout(bufferView.binding)->type, 
-                        bufferView.info.dynamicOffset != 0xff'ff'ff'ffu),
+                    .descriptorType = engine::vulkan::utils::convert2vk(_layout->findLayout(bufferView.binding)->type, bufferView.info.dynamic),
                     .pImageInfo = nullptr,
                     .pBufferInfo = &bufferView.info.vkInfo,
                     .pTexelBufferView = nullptr

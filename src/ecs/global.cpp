@@ -195,7 +195,8 @@ void World::apply(CommandList & list) {
             }
             case CommandType::eDestroyEntity: {
                 const auto & c = static_cast<const DestroyEntityCommand &>(command);
-                destroyEntity(c.entity);
+                const auto entity = c.entity;
+                _idSource.recycle_no_lock(Entity{ entity.index, entity.generation + 1u });
                 break;
             }
             case CommandType::eSetComponents: {
